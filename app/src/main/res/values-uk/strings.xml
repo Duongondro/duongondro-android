@@ -427,6 +427,8 @@
     <string name="count_now">Кількість зараз</string>
     <string name="correction_was">Було</string>
     <string name="correction_change">Зміна</string>
+    <!-- Correct the count: the round and count the typed numbers come to, e.g. "Round 8 · 4,627". -->
+    <string name="correction_result">Підсумок</string>
     <string name="save_count">Зберегти %1$s</string>
     <string name="mala_reset">Повернути %1$s</string>
     <string name="phone_language">Мова телефону: %1$s</string>

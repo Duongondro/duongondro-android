@@ -107,9 +107,18 @@ object SessionSync {
         return SealedLog(record.session.id, sealed, keyVersion, record.updatedAt.toSyncTime(), record.deletedAt != null)
     }
 
+    /** A practice record ready for `PUT /logs/{id}`, under its own id. */
+    fun seal(record: PracticeRecord, id: UUID, practiceKey: ByteArray, user: UUID, keyVersion: Long): SealedLog {
+        val sealed = E2EE.sealSession(E2EE.sealKey(practiceKey, user), id, user, keyVersion, record.encoded())
+        return SealedLog(id, sealed, keyVersion, java.time.Instant.ofEpochMilli(record.updatedAt), false)
+    }
+
     sealed interface Opened {
         /** A whole session (possibly with deletedAt) and a custom practice's name. */
         data class Record(val record: SyncRecord, val practiceName: String?) : Opened
+
+        /** A practice's own settings (docs/crypto.md, Practice record). */
+        data class Practice(val id: UUID, val record: PracticeRecord) : Opened
 
         /** A bare tombstone: only its times. */
         data class Deletion(val id: UUID, val updatedAt: Instant, val deletedAt: Instant) : Opened
@@ -145,8 +154,18 @@ object SessionSync {
         }
         // Authentic but unusable content will never read better later: refusing
         // it (rather than calling it unreadable) lets the sync cursor move on.
+        val json = try {
+            E2EE.unpad(padded)
+        } catch (_: Exception) {
+            return Opened.Refused
+        }
+        if (PracticeRecords.isRecord(json)) {
+            val record = runCatching { PracticeRecords.decode(json) }.getOrNull() ?: return Opened.Refused
+            if (record.updatedAt != outerUpdatedAt.syncMillis()) return Opened.Refused
+            return Opened.Practice(id, record)
+        }
         val session = try {
-            SealedSession.decode(E2EE.unpad(padded))
+            SealedSession.decode(json)
         } catch (_: Exception) {
             return Opened.Refused
         }

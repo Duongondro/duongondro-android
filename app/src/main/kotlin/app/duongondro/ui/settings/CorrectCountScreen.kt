@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.duongondro.R
+import app.duongondro.core.RoundProgress
 import app.duongondro.core.Session
 import app.duongondro.core.TrackedPractice
 import app.duongondro.model.AppModel
@@ -110,6 +111,18 @@ fun CorrectCountScreen(model: AppModel, practiceId: String, back: () -> Unit) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(stringResource(R.string.correction_change), style = Theme.type.secondary.copy(fontWeight = FontWeight.Bold), color = Theme.colors.ink)
                         Text(change?.signed() ?: "–", style = Theme.type.secondary.copy(fontWeight = FontWeight.Bold), color = Theme.colors.ink)
+                    }
+                    // What the numbers come to, before Save: a count past the round's
+                    // target moves into a later round (duongondro-android#24).
+                    if (target != null) {
+                        val result = now?.let { RoundProgress.of(it, target) }
+                        val moved = result != null && result.round != r
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(stringResource(R.string.correction_result), style = Theme.type.secondary, color = Theme.colors.soft)
+                            Text(result?.let { stringResource(R.string.round_n, it.round) + " · " + it.inRound.grouped() } ?: "–",
+                                style = Theme.type.secondary.copy(fontWeight = if (moved) FontWeight.Bold else FontWeight.Normal),
+                                color = if (moved) Theme.colors.accent else Theme.colors.soft)
+                        }
                     }
                 }
             }

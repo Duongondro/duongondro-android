@@ -408,6 +408,8 @@
     <string name="count_now">Anzahl jetzt</string>
     <string name="correction_was">Vorher</string>
     <string name="correction_change">Änderung</string>
+    <!-- Correct the count: the round and count the typed numbers come to, e.g. "Round 8 · 4,627". -->
+    <string name="correction_result">Ergebnis</string>
     <string name="save_count">%1$s sichern</string>
     <string name="mala_reset">Auf %1$s zurücksetzen</string>
     <string name="phone_language">Sprache des Telefons: %1$s</string>

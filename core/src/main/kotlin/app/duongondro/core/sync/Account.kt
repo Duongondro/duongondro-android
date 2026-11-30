@@ -79,7 +79,29 @@ interface SyncDatabase {
     suspend fun applyRemoteDeletion(id: UUID, updatedAt: Instant, deletedAt: Instant, generation: Int): Boolean
     /** Custom practices' names, sealed with their sessions so another phone can show them. */
     suspend fun customNames(): Map<String, String>
+
+    /** Practices whose record changed here since the server last acknowledged it (docs/crypto.md, Practice record). */
+    suspend fun dirtyPracticeRecords(): List<DirtyRecord> = emptyList()
+
+    /** Marks a practice's record sent at `updatedAt`, and clean unless it changed again after `changedAt`. */
+    suspend fun markRecordSynced(practice: String, changedAt: Long, updatedAt: Long, generation: Int) {}
+
+    /**
+     * Merges a practice record from the server into this phone's state
+     * ([PracticeRecords.merge]); the practice is added if this phone does not track
+     * it. It stays dirty when the merge differs from what came, so the server gets
+     * the merge. Returns whether anything changed here.
+     */
+    suspend fun applyRemoteRecord(record: PracticeRecord, generation: Int): Boolean = false
 }
+
+/**
+ * A practice's record as this phone holds it, waiting to go up.
+ *
+ * @property changedAt when the practice last changed here, to mark it clean only if it did not change again.
+ * @property sentAt the `updatedAt` of the record last sent or applied, which the next one must pass.
+ */
+data class DirtyRecord(val record: PracticeRecord, val changedAt: Long, val sentAt: Long?)
 
 /** A write named a generation that an erase has since ended. */
 class Erased : Exception("erased")

@@ -395,6 +395,8 @@
     <string name="count_now">Szám most</string>
     <string name="correction_was">Előtte</string>
     <string name="correction_change">Változás</string>
+    <!-- Correct the count: the round and count the typed numbers come to, e.g. "Round 8 · 4,627". -->
+    <string name="correction_result">Eredmény</string>
     <string name="save_count">%1$s mentése</string>
     <string name="mala_reset">Vissza: %1$s</string>
     <string name="phone_language">A telefon nyelve: %1$s</string>

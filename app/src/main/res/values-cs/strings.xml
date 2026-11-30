@@ -413,6 +413,8 @@
     <string name="count_now">Počet teď</string>
     <string name="correction_was">Bylo</string>
     <string name="correction_change">Změna</string>
+    <!-- Correct the count: the round and count the typed numbers come to, e.g. "Round 8 · 4,627". -->
+    <string name="correction_result">Výsledek</string>
     <string name="save_count">Uložit %1$s</string>
     <string name="mala_reset">Vrátit na %1$s</string>
     <string name="phone_language">Jazyk telefonu: %1$s</string>

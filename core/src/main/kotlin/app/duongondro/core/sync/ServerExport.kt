@@ -73,6 +73,7 @@ object ServerExport {
                     sessions += opened.record.session
                     opened.practiceName?.let { names[opened.record.session.practiceId] = it }
                 }
+                is SessionSync.Opened.Practice -> opened.record.practiceName?.let { names[opened.record.practice] = it }
                 is SessionSync.Opened.Deletion -> {}
                 SessionSync.Opened.Unreadable -> unreadable++
                 SessionSync.Opened.Refused -> refused++
