@@ -419,6 +419,8 @@
     <string name="count_now">Cuenta ahora</string>
     <string name="correction_was">Antes</string>
     <string name="correction_change">Cambio</string>
+    <!-- Correct the count: the round and count the typed numbers come to, e.g. "Round 8 · 4,627". -->
+    <string name="correction_result">Resultado</string>
     <string name="save_count">Guardar %1$s</string>
     <string name="mala_reset">Restablecer a %1$s</string>
     <string name="phone_language">Idioma del teléfono: %1$s</string>

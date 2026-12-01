@@ -413,6 +413,8 @@
     <string name="count_now">Количество сейчас</string>
     <string name="correction_was">Было</string>
     <string name="correction_change">Изменение</string>
+    <!-- Correct the count: the round and count the typed numbers come to, e.g. "Round 8 · 4,627". -->
+    <string name="correction_result">Итог</string>
     <string name="save_count">Сохранить %1$s</string>
     <string name="mala_reset">Вернуть %1$s</string>
     <string name="phone_language">Язык телефона: %1$s</string>

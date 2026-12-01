@@ -14,8 +14,11 @@ import app.duongondro.core.StreakSeed
 import app.duongondro.core.TrackedPractice
 import app.duongondro.core.parseCivilDate
 import app.duongondro.core.isV7
+import app.duongondro.core.sync.DirtyRecord
 import app.duongondro.core.sync.Erased
 import app.duongondro.core.sync.PinnedFriend
+import app.duongondro.core.sync.PracticeRecord
+import app.duongondro.core.sync.PracticeRecords
 import app.duongondro.core.sync.SocialDatabase
 import app.duongondro.core.sync.SyncDatabase
 import app.duongondro.core.sync.SyncRecord
@@ -62,7 +65,8 @@ class SqliteStore(
     /** Reads the database once; call before showing anything. */
     suspend fun load() = write { }
 
-    override suspend fun save(practice: TrackedPractice) = write { upsert(it, practice) }
+    /** A change by hand: its settings time is stamped when a setting differs from what is stored. */
+    override suspend fun save(practice: TrackedPractice) = write { upsert(it, practice, edited = true) }
 
     override suspend fun insert(session: Session) = write { db ->
         db.insertOrThrow("sessions", null, ContentValues().apply {
@@ -154,7 +158,7 @@ class SqliteStore(
 
     override suspend fun completeOnboarding(practices: List<TrackedPractice>, seeds: List<StreakSeed>, preferences: Preferences) =
         write { db ->
-            practices.forEach { upsert(db, it) }
+            practices.forEach { upsert(db, it, edited = true) }
             seeds.forEach { s ->
                 db.insertWithOnConflict("streak_seeds", null, ContentValues().apply {
                     put("practice_id", s.practiceId)
@@ -377,6 +381,7 @@ class SqliteStore(
         db.execSQL("DELETE FROM friend_seqs")
         db.execSQL("DELETE FROM public_streaks")
         db.execSQL("UPDATE sessions SET dirty = 1")
+        db.execSQL("UPDATE practices SET dirty = 1, record_at = NULL")
     }
 
     /** Changed since the server last acknowledged them; a session in its undo window never goes up. */
@@ -393,7 +398,10 @@ class SqliteStore(
         db.rawQuery("SELECT id FROM sessions", null).all { UUID.fromString(it.getString(0)) }.toSet()
     }
 
-    override suspend fun markAllDirty() = write { db -> db.execSQL("UPDATE sessions SET dirty = 1") }
+    override suspend fun markAllDirty() = write { db ->
+        db.execSQL("UPDATE sessions SET dirty = 1")
+        db.execSQL("UPDATE practices SET dirty = 1")
+    }
 
     /**
      * Gives every session whose id is not a UUIDv7 (logged before sync, with
@@ -464,6 +472,85 @@ class SqliteStore(
     override suspend fun customNames(): Map<String, String> =
         snapshot.value.practices.filter { it.practice.isCustom }.associate { it.id to it.practice.name }
 
+    // Practice records (docs/crypto.md in duongondro-api, Practice record)
+
+    private class RecordRow(val id: String, val settingsAt: Long, val changedAt: Long, val recordAt: Long?)
+
+    private fun recordRow(c: Cursor) = RecordRow(
+        c.str("id")!!, c.long("settings_at"), c.long("changed_at"),
+        c.getColumnIndexOrThrow("record_at").let { if (c.isNull(it)) null else c.getLong(it) },
+    )
+
+    /** This phone's state of a practice as a record, without its time; null if it does not track it. */
+    private fun localRecord(db: SQLiteDatabase, snap: Snapshot, practice: String): Pair<PracticeRecord, RecordRow>? {
+        val p = snap.practices.firstOrNull { it.id == practice } ?: return null
+        val row = db.rawQuery("SELECT id, settings_at, changed_at, record_at FROM practices WHERE id = ?", arrayOf(practice))
+            .all(::recordRow).firstOrNull() ?: return null
+        return PracticeRecord.of(p, snap.seeds.firstOrNull { it.practiceId == practice }, row.settingsAt) to row
+    }
+
+    override suspend fun dirtyPracticeRecords(): List<DirtyRecord> = query { db ->
+        val snap = read(db)
+        db.rawQuery("SELECT id, settings_at, changed_at, record_at FROM practices WHERE dirty = 1 ORDER BY sort_order, id", null)
+            .all(::recordRow)
+            .mapNotNull { row -> localRecord(db, snap, row.id)?.let { (record, r) -> DirtyRecord(record, r.changedAt, r.recordAt) } }
+    }
+
+    override suspend fun markRecordSynced(practice: String, changedAt: Long, updatedAt: Long, generation: Int) = write(generation) { db ->
+        db.execSQL("UPDATE practices SET record_at = MAX(COALESCE(record_at, 0), ?) WHERE id = ?", arrayOf<Any>(updatedAt, practice))
+        db.execSQL("UPDATE practices SET dirty = 0 WHERE id = ? AND changed_at = ?", arrayOf<Any>(practice, changedAt))
+    }
+
+    override suspend fun applyRemoteRecord(record: PracticeRecord, generation: Int): Boolean = writeFor(generation) { db ->
+        val local = localRecord(db, read(db), record.practice)
+        val merged = if (local == null) record else PracticeRecords.merge(local.first, record)
+        val changed = local == null || merged.content != local.first.content
+        if (changed) writeRecord(db, merged)
+        db.execSQL("UPDATE practices SET record_at = MAX(COALESCE(record_at, 0), ?) WHERE id = ?", arrayOf<Any>(record.updatedAt, record.practice))
+        if (merged.content == record.content) {
+            // The server holds exactly this state now.
+            db.execSQL("UPDATE practices SET dirty = 0 WHERE id = ?", arrayOf(record.practice))
+        } else {
+            // This phone knew more: the merge goes up on the next push.
+            db.execSQL("UPDATE practices SET dirty = 1, changed_at = ? WHERE id = ?", arrayOf<Any>(nextPracticeStamp(db, record.practice), record.practice))
+        }
+        changed
+    }
+
+    /** Writes a merged record into the practice and its seed, adding the practice if this phone does not track it. */
+    private fun writeRecord(db: SQLiteDatabase, r: PracticeRecord) {
+        val known = snapshotPractice(db, r.practice)
+        val base = known ?: Catalogue.builtIn.firstOrNull { it.id == r.practice }
+            ?: Practice(r.practice, r.practiceName ?: r.practice, null, PracticeGroup.AnyTime, null, allowStreakOnly = true, isCustom = true)
+        val practice = base.copy(
+            name = if (base.isCustom) r.practiceName ?: base.name else base.name,
+            target = r.target?.takeIf { it > 0 },
+            malaSize = r.malaSize?.takeIf { it > 0 },
+        )
+        upsert(db, TrackedPractice(practice, wantsStreakOnly = r.streakOnly, openingCount = r.openingCount,
+            archived = r.archived, sortOrder = r.order), settingsAt = r.settingsAt)
+        val seed = r.seed?.streakSeed(r.practice) ?: return
+        db.insertWithOnConflict("streak_seeds", null, ContentValues().apply {
+            put("practice_id", seed.practiceId)
+            put("days", seed.days)
+            put("longest", seed.longest)
+            put("last_day", seed.lastDay.toString())
+            put("time_zone", seed.zoneId)
+        }, SQLiteDatabase.CONFLICT_REPLACE)
+    }
+
+    private fun snapshotPractice(db: SQLiteDatabase, id: String): Practice? =
+        read(db).practices.firstOrNull { it.id == id }?.practice
+
+    /** When a practice changes: now, but always after its last change, so a push marks it clean only if nothing changed since. */
+    private fun nextPracticeStamp(db: SQLiteDatabase, id: String): Long {
+        val now = clock().syncMillis()
+        val last = db.rawQuery("SELECT changed_at FROM practices WHERE id = ?", arrayOf(id)).use { c ->
+            if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else null
+        }
+        return if (last != null && last >= now) last + 1 else now
+    }
+
     private fun syncRecord(c: Cursor): SyncRecord {
         val session = sessionOf(c)
         val updated = c.getColumnIndexOrThrow("updated_at").let { if (c.isNull(it)) session.loggedAt.toEpochMilli() else c.getLong(it) }
@@ -484,8 +571,14 @@ class SqliteStore(
      * needs SQLite 3.24 (API 28 and 29 ship 3.22), and not REPLACE, which would
      * delete the row and cascade to its sessions.
      */
-    private fun upsert(db: SQLiteDatabase, p: TrackedPractice) {
+    private fun upsert(db: SQLiteDatabase, p: TrackedPractice, edited: Boolean = false, settingsAt: Long? = null) {
         val q = p.practice
+        // A change by hand stamps the settings time when a setting differs from the
+        // stored row (docs/crypto.md, Practice record); a merged record brings its own.
+        val stamp = settingsAt ?: if (edited) {
+            val stored = read(db).practices.firstOrNull { it.id == q.id }
+            if (stored == null || stored.settingsDiffer(p)) clock().syncMillis() else null
+        } else null
         val values = ContentValues().apply {
             put("name", q.name)
             put("second_name", q.secondName)
@@ -499,6 +592,8 @@ class SqliteStore(
             put("archived", p.archived)
             put("sort_order", p.sortOrder)
             put("dirty", 1)
+            put("changed_at", nextPracticeStamp(db, q.id))
+            stamp?.let { put("settings_at", it) }
         }
         if (db.update("practices", values, "id = ?", arrayOf(q.id)) == 0) {
             values.put("id", q.id)
@@ -713,10 +808,20 @@ class SqliteStore(
                 "ALTER TABLE sessions_v7 RENAME TO sessions",
                 "CREATE INDEX sessions_practice ON sessions (practice_id, started_at)",
             ).forEach { db.execSQL(it.trimIndent()) }
+            // Version 8, practice records (docs/crypto.md in duongondro-api): when a
+            // setting was last changed by hand (0: before records existed), when the
+            // practice last changed here at all, and the time of the record last sent
+            // or applied. Every practice is dirty, so each phone sends what it holds once.
+            if (oldVersion < 8) listOf(
+                "ALTER TABLE practices ADD COLUMN settings_at INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE practices ADD COLUMN changed_at INTEGER NOT NULL DEFAULT 0",
+                "ALTER TABLE practices ADD COLUMN record_at INTEGER",
+                "UPDATE practices SET dirty = 1",
+            ).forEach { db.execSQL(it) }
         }
 
         companion object {
-            const val VERSION = 7
+            const val VERSION = 8
         }
     }
 }
@@ -730,6 +835,12 @@ private val PracticeGroup.wire: String
     }
 
 private val Boolean.bit: Int get() = if (this) 1 else 0
+
+/** Whether a practice's settings (what a practice record's settingsAt covers) differ. */
+private fun TrackedPractice.settingsDiffer(other: TrackedPractice): Boolean =
+    (practice.isCustom && practice.name != other.practice.name) || practice.target != other.practice.target ||
+        practice.malaSize != other.practice.malaSize || streakOnly != other.streakOnly ||
+        archived != other.archived || sortOrder != other.sortOrder
 
 private fun <T> Cursor.all(row: (Cursor) -> T): List<T> = use { c -> buildList { while (c.moveToNext()) add(row(c)) } }
 private fun Cursor.str(col: String): String? = getColumnIndexOrThrow(col).let { if (isNull(it)) null else getString(it) }

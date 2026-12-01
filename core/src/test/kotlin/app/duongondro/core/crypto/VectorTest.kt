@@ -1,5 +1,6 @@
 package app.duongondro.core.crypto
 
+import app.duongondro.core.sync.PracticeRecords
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -67,6 +68,7 @@ class VectorTest {
             "inputs" to ::inputs,
             "derived" to ::derived,
             "session" to ::session,
+            "practiceRecord" to ::practiceRecord,
             "wraps" to ::wraps,
             "statements" to ::statements,
             "invite" to ::invite,
@@ -121,6 +123,24 @@ class VectorTest {
         // The tombstone was sealed under another nonce: it opens to its json.
         val tombstone = E2EE.openSession(sealKey, session, user, keyVersion, v.bytes("session.tombstoneSealed"))
         assertEquals(v.str("session.tombstoneJson"), tombstone.decodeToString())
+    }
+
+    /** docs/crypto.md, Practice record: the id from the identity seed, the json in sorted keys, encrypted as a session. */
+    private fun practiceRecord() {
+        val seed = v.bytes("inputs.identitySeed")
+        val practice = v.str("practiceRecord.practice")
+        assertArrayEquals(v.bytes("practiceRecord.recordKey"), E2EE.derive(seed, user.bytes, PracticeRecords.LABEL_RECORD))
+        val id = PracticeRecords.id(seed, user, practice)
+        assertEquals(uuid("practiceRecord.id"), id)
+        assertEquals(v.str("practiceRecord.idText"), id.toString())
+        assertArrayEquals(v.bytes("practiceRecord.aad"), E2EE.sessionAAD(id, user, keyVersion))
+        val json = v.str("practiceRecord.json")
+        val sealKey = E2EE.sealKey(v.bytes("inputs.practiceKey"), user)
+        val opened = E2EE.openSession(sealKey, id, user, keyVersion, v.bytes("practiceRecord.sealed"))
+        assertEquals(json, opened.decodeToString())
+        // This phone writes the same bytes for the same record.
+        assertTrue(PracticeRecords.isRecord(opened))
+        assertEquals(json, PracticeRecords.decode(opened).encoded().decodeToString())
     }
 
     private fun wraps() {

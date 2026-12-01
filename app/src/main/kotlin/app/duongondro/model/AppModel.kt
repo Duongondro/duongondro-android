@@ -327,7 +327,11 @@ class AppModel(
 
     // Practices and preferences
 
-    fun save(p: TrackedPractice) = perform { store.save(p) }
+    /** A practice's settings changed by hand: they sync as its practice record. */
+    fun save(p: TrackedPractice) = perform {
+        store.save(p)
+        accounts?.scheduleSync()
+    }
 
     fun updatePreferences(change: (Preferences) -> Preferences) = perform { store.save(change(snapshot.value.preferences)) }
 
