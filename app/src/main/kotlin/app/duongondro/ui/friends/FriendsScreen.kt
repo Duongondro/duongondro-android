@@ -279,7 +279,6 @@ private fun NewsRow(item: FriendsBoard.NewsItem, now: Instant, poked: Boolean, p
     }
     Row(Modifier.fillMaxWidth().padding(horizontal = Space.l, vertical = Space.m),
         horizontalArrangement = Arrangement.spacedBy(Space.m), verticalAlignment = Alignment.CenterVertically) {
-        Initial(name)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
             Text(title, style = Theme.type.body.copy(fontWeight = FontWeight.SemiBold), color = Theme.colors.ink)
             Text(detail, style = Theme.type.footnote, color = Theme.colors.muted)
@@ -293,7 +292,7 @@ private fun NewsRow(item: FriendsBoard.NewsItem, now: Instant, poked: Boolean, p
                     containerColor = Theme.colors.streakCard, contentColor = Theme.colors.accent,
                     disabledContainerColor = Theme.colors.softFill, disabledContentColor = Theme.colors.muted),
                 modifier = Modifier.heightIn(min = Size.minTap).semantics { contentDescription = label },
-            ) { Text(stringResource(if (poked) R.string.poked else R.string.poke), style = Theme.type.button.copy(fontSize = Theme.type.footnote.fontSize)) }
+            ) { Text(stringResource(if (poked) R.string.poked else R.string.poke), style = Theme.type.button.copy(fontSize = Theme.type.footnote.fontSize), maxLines = 1, softWrap = false) }
         }
     }
 }
