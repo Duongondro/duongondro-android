@@ -49,7 +49,7 @@
     <string name="add_one_mala">Add one mala, %1$d</string>
     <string name="announce_added">Added %1$s. Undo available.</string>
     <string name="announce_done">Marked done. Undo available.</string>
-    <string name="practice_gone">This practice is gone.</string>
+    <string name="practice_gone">Practice not found.</string>
     <string name="back">Back</string>
 
     <string name="logged_amount">Logged %1$s</string>
@@ -71,7 +71,7 @@
     <string name="welcome_encrypted">End-to-end encrypted and fully open source.</string>
     <string name="have_account">I already have an account</string>
     <string name="q_finished_ngondro">Have you finished ngöndro?</string>
-    <string name="q_finished_ngondro_detail">All four parts, 111,111 each. Repeat rounds come later.</string>
+    <string name="q_finished_ngondro_detail">All four parts, 111,111 each.</string>
     <string name="q_finished_short_refuge">Have you finished short refuge?</string>
     <string name="q_finished_short_refuge_detail">The short refuge meditation you do before starting ngöndro.</string>
     <string name="yes">Yes</string>
@@ -85,35 +85,35 @@
     <string name="where_are_you">Where are you with %1$s?</string>
     <string name="step_n_of_m">Step %1$d of %2$d</string>
     <string name="count_so_far">So far</string>
-    <string name="later_round">I\'m doing a later round</string>
+    <string name="later_round">Not my first round</string>
     <string name="round_n">Round %1$d</string>
     <string name="current_streak_days">Streak, days</string>
     <string name="last_practised">Last practised</string>
     <string name="today">Today</string>
     <string name="yesterday">Yesterday</string>
     <string name="longest_optional">Longest streak (optional)</string>
-    <string name="seed_footer">Your streak so far counts on your own Today screen. Friends only ever see days tracked in the app.</string>
+    <string name="seed_footer">Imported streaks are only visible to you. Friends only see days tracked in the app.</string>
     <string name="q_reminder">When should we remind you?</string>
-    <string name="q_reminder_detail">An evening nudge when a streak is at risk. It is scheduled on this phone; nothing leaves it.</string>
+    <string name="q_reminder_detail">An evening reminder when a streak is at risk. Stored only on this phone.</string>
     <string name="remind_at_time">Remind me at %1$s</string>
     <string name="no_reminders">No reminders</string>
     <string name="get_started">Get started</string>
     <string name="where_title">Keep it on this phone, or online?</string>
     <string name="where_detail">An account adds friends, public streaks and sync between phones. Counts are end-to-end encrypted either way: the server never sees them.</string>
     <string name="where_friends">Friends see your streaks, never your counts</string>
-    <string name="where_sync">A new phone picks up where this one left off</string>
+    <string name="where_sync">Sync your progress across phones</string>
     <string name="where_later">You can make one later in Settings</string>
     <string name="where_online">Make an online account</string>
     <string name="where_local">Only on this phone</string>
     <string name="invite_label">Friendship code</string>
-    <string name="invite_needed">New accounts can\'t be made right now. Try again later, or keep practising on this phone.</string>
+    <string name="invite_needed">Sign-ups are temporarily unavailable. Try again later, or keep using the app locally.</string>
     <string name="signup_too_many">Too many sign-ups from this network in the last hour. Try again later, or open a friend\'s friendship link.</string>
     <string name="signup_link_gone">This friendship link no longer works. Continue to make the account without it.</string>
     <string name="link_check_failed">Couldn\'t check the friendship link. Try again, or continue without it.</string>
     <string name="link_skip">Continue without the link</string>
     <string name="passkey_unavailable">This phone can\'t make a passkey. Use email instead.</string>
-    <string name="consent_title">Before we store anything</string>
-    <string name="consent_detail">An account in a Buddhist practice app says something about your beliefs, which the GDPR treats as special. The server keeps your account: your passkeys, and your email if you add one; the name friends see; your username and gender if you give them; your friends; and your public streaks. Your counts stay encrypted on your phones.</string>
+    <string name="consent_title">Privacy &amp; consent</string>
+    <string name="consent_detail">Because this is a Buddhist practice app, having an account reveals religious beliefs (special category data under GDPR). The server stores your passkeys, optional email, display name, optional username and gender, friends, and public streaks. Your practice counts stay end-to-end encrypted.</string>
     <string name="consent_check">I agree that Duongöndro stores this to run my account. I can export or delete it all in Settings.</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="privacy_url" translatable="false">https://duongondro.app/privacy/</string>
@@ -130,7 +130,7 @@
     <string name="skip">Skip</string>
     <string name="name_title">What should we call you?</string>
     <string name="name_detail">Friends see this name next to your streaks.</string>
-    <string name="name_random_detail">A random name, so friends can tell you apart. Keep it or change it.</string>
+    <string name="name_random_detail">We picked a random name for you. Keep it or change it.</string>
     <string name="name_label">Name</string>
     <string name="gender_title">Your gender</string>
     <string name="gender_detail">Optional. Some languages use different forms for men and women.</string>
@@ -148,12 +148,12 @@
     <string name="passkey_use_email">Use email instead</string>
     <string name="recovery_title">Write down your recovery code</string>
     <string name="recovery_detail">If you lose this phone, this code is the only way back to your counts. Nobody else has it, not even us.</string>
-    <string name="recovery_note">Next we\'ll ask for two of these groups, to make sure. O and 0, I and 1 count as the same.</string>
+    <string name="recovery_note">Next, you\'ll confirm two groups from this code. O/0 and I/1 are interchangeable.</string>
     <string name="recovery_replaced">This is a new recovery code. Any code you wrote down earlier no longer works.</string>
     <string name="recovery_done">I wrote it down</string>
     <string name="recovery_gpm">Save it in Google Password Manager instead</string>
     <string name="signin_title">Welcome back</string>
-    <string name="signin_detail">Your phone offers the passkey you saved. No passkey on this phone? We email you a link and a code.</string>
+    <string name="signin_detail">Sign in with your saved passkey, or get a sign-in link and code by email.</string>
     <string name="signin_passkey">Sign in with a passkey</string>
     <string name="signin_email">Email me a link</string>
     <string name="account_step_n_of_m">Account, step %1$d of %2$d</string>
@@ -211,17 +211,17 @@
     <string name="could_not_delete">Could not delete</string>
 
     <string name="contributors">Contributors</string>
-    <string name="contributors_footer">Everyone who committed to the app, server, design or Android repositories, most commits first. Generated from the git history when the app is built.</string>
+    <string name="contributors_footer">Everyone who contributed to the Duongöndro repositories, most commits first. Generated from git history at build time.</string>
     <string name="made_by">Made by</string>
     <string name="about_and_contributors">About and contributors</string>
     <string name="about_tagline">End-to-end encrypted and fully open source.</string>
     <string name="your_practices">Your practices</string>
     <string name="source_footer">Tap Source to open this exact commit on GitHub.</string>
     <string name="licences">Licences</string>
-    <string name="storage_error">Something could not be saved</string>
+    <string name="storage_error">Couldn\'t save changes.</string>
     <string name="previous_round">Previous round</string>
     <string name="next_round">Next round</string>
-    <string name="invite_not_authentic">This friendship code doesn\'t check out: it may have been changed on the way. Ask whoever sent it for a new one.</string>
+    <string name="invite_not_authentic">This friendship code is invalid or corrupted. Ask your friend for a new one.</string>
     <string name="no_account">No account uses this email. Check the address, or go back and make an account.</string>
     <string name="try_later">Too many tries. Wait a few minutes and try again.</string>
     <string name="try_again">Try again</string>
@@ -232,9 +232,9 @@
     <string name="recovery_check_wrong">That does not match. Look at the code again.</string>
     <string name="recovery_show_again">Show the code again</string>
     <string name="restore_title">Restore with your recovery code</string>
-    <string name="restore_detail">The code you wrote down when you set up your first phone. Spaces and dashes do not matter. Moving from your other phone with a QR code comes later.</string>
+    <string name="restore_detail">Enter the recovery code from your first phone. Spaces and dashes don\'t matter.</string>
     <string name="restore_label">Recovery code</string>
-    <string name="restore_wrong">That recovery code does not open this account.</string>
+    <string name="restore_wrong">Incorrect recovery code.</string>
     <string name="sign_in_to_delete">This phone belongs to an account, but is signed out. Sign in again first, so the server\'s copy is deleted too.</string>
     <string name="section_account">Account</string>
     <string name="account_signed_in_as">Signed in as</string>
@@ -245,7 +245,7 @@
     <string name="recovery_not_confirmed">Not confirmed</string>
     <string name="recovery_make_new">Make a new one</string>
     <string name="recovery_new_title">Make a new recovery code?</string>
-    <string name="recovery_new_detail">The code you wrote down stops working.</string>
+    <string name="recovery_new_detail">Your previous recovery code will stop working.</string>
     <string name="recovery_new_confirm">Make a new code</string>
     <string name="sync">Sync</string>
     <string name="syncing">Syncing…</string>
@@ -262,9 +262,9 @@
     <string name="finish_set_up">Finish setting up</string>
     <string name="account_footer_local">Only on this phone. An account adds friends, public streaks and sync between phones; your counts stay end-to-end encrypted.</string>
     <string name="asset_statements" translatable="false">[{\"include\": \"https://duongondro.app/.well-known/assetlinks.json\"}]</string>
-    <string name="sign_out_needs_recovery">Before signing out here, finish your recovery code: without it, your counts could not come back.</string>
-    <string name="other_account_title">This phone holds practice from another account</string>
-    <string name="other_account_detail">Erase it here and continue? Whatever of it was synced stays in that account.</string>
+    <string name="sign_out_needs_recovery">Confirm your recovery code before signing out, or you won\'t be able to restore your counts.</string>
+    <string name="other_account_title">This phone has data from another account</string>
+    <string name="other_account_detail">Erase local data and continue? Synced data stays in the other account.</string>
     <string name="erase_and_continue">Erase and continue</string>
     <plurals name="sync_refused">
         <item quantity="one">%d change could not be synced. Check that the phone\'s clock is right.</item>
@@ -288,10 +288,10 @@
     <string name="invite_open_until">Works until %s</string>
     <string name="invite_open_shown">On this screen</string>
     <string name="invite_open_none">None open.</string>
-    <string name="invite_open_footer">Revoking a friendship code stops the code and its link at once. Friends it already made stay.</string>
+    <string name="invite_open_footer">Revoking a code disables it immediately. Existing friends aren\'t affected.</string>
     <string name="invite_revoke">Revoke</string>
     <string name="invite_revoke_title">Revoke this friendship code?</string>
-    <string name="invite_revoke_detail">The code and its link stop working at once. Friends it already made stay.</string>
+    <string name="invite_revoke_detail">This code and its link will stop working immediately. Existing friends aren\'t affected.</string>
     <string name="invite_qr_description">QR code of the friendship link</string>
     <plurals name="invite_works_for">
         <item quantity="one">Anyone with this code becomes your friend · works for %d day</item>
@@ -300,16 +300,16 @@
 
     <!-- Accepting a friendship code while signed in -->
     <string name="accept_title">Accept this friendship code?</string>
-    <string name="accept_detail">Accepting makes you and the person who sent it friends: each sees the other\'s public streaks, never counts.</string>
+    <string name="accept_detail">You and your friend will see each other\'s public streaks, never counts.</string>
     <string name="accept_confirm">Become friends</string>
     <string name="not_now">Not now</string>
     <string name="accept_done_title">Friends now</string>
     <string name="accept_done">You are now friends.</string>
     <string name="accept_done_named">You and %s are now friends.</string>
-    <string name="accept_already">You are friends already: this friendship code adds nothing.</string>
-    <string name="accept_already_named">You and %s are friends already: this friendship code adds nothing.</string>
+    <string name="accept_already">You\'re already friends.</string>
+    <string name="accept_already_named">You and %s are already friends.</string>
     <string name="accept_own">This is your own friendship code. Send it to a friend instead.</string>
-    <string name="accept_gone">This friendship code can\'t be used: it may have expired or been revoked.</string>
+    <string name="accept_gone">This friendship code has expired or been revoked.</string>
     <string name="counted_for">Counted for %1$s</string>
     <string name="started_after_midnight">I started after midnight</string>
     <string name="tab_friends">Friends</string>
@@ -317,14 +317,14 @@
     <string name="friends_local_detail">Friends see your public streaks and nothing else.</string>
     <string name="friends_leaderboard">Leaderboard · tracked in the app</string>
     <string name="friends_yours">Your friends</string>
-    <string name="friends_none">No friends yet. A friendship code makes the two of you friends; they see your public streaks, never your counts.</string>
+    <string name="friends_none">No friends yet. Share your code or add a friend to see each other\'s public streaks (counts stay private).</string>
     <string name="a_friend">A friend</string>
     <string name="key_changed">Key changed</string>
-    <string name="invite_short">Add friend</string>
-    <string name="paste_invite">Paste a friendship link</string>
-    <string name="paste_invite_title">Paste link</string>
-    <string name="paste_invite_detail">Paste the link your friend sent.</string>
-    <string name="friend_finished">%1$s finished %2$s</string>
+    <string name="invite_short">Share your code</string>
+    <string name="paste_invite">Add a friend by code or link</string>
+    <string name="paste_invite_title">Code or link</string>
+    <string name="paste_invite_detail">Paste or type your friend\'s code or link.</string>
+    <string name="friend_finished">%1$s did their %2$s practice</string>
     <string name="friend_not_yet">%s hasn\'t practised yet</string>
     <string name="friend_day_n">Day %d</string>
     <plurals name="friend_streak_ends">
@@ -337,7 +337,7 @@
     <string name="poked">Poked</string>
     <string name="poke_named">Poke %s</string>
     <string name="poked_named">Poked %s</string>
-    <string name="friend_finished_unnamed">A friend finished %1$s</string>
+    <string name="friend_finished_unnamed">A friend did their %1$s practice</string>
     <string name="friend_not_yet_unnamed">A friend hasn\'t practised yet</string>
     <string name="poke_unnamed">Poke a friend</string>
     <string name="poked_unnamed">Poked a friend</string>
@@ -353,7 +353,7 @@
     <string name="tell_me_when">Tell me when they practise</string>
     <string name="unfriend">Unfriend</string>
     <string name="unfriend_title">Unfriend?</string>
-    <string name="unfriend_detail">You stop seeing each other\'s streaks. A friendship code can make you friends again.</string>
+    <string name="unfriend_detail">You\'ll stop seeing each other\'s streaks. You can add each other again later.</string>
     <string name="report">Report</string>
     <string name="report_detail">Reports go to the people who run Duongöndro.</string>
     <string name="report_hint">What happened?</string>
@@ -363,14 +363,14 @@
     <string name="block_title">Block?</string>
     <string name="block_detail">Ends the friendship both ways and stops friendship codes and nudges between you.</string>
     <string name="their_key_changed">Their key changed</string>
-    <string name="key_changed_detail">The server now names a different key for this friend than the one this phone first saw, so their streaks are hidden. It may be a new phone without a restore, or someone in between. Meet them, or ask for a new friendship code: accepting it checks their key again.</string>
+    <string name="key_changed_detail">This friend\'s security key changed, so their streaks are hidden. They may have switched phones without restoring. Ask them for a new friendship code to verify them again.</string>
     <string name="friends_see_streak">Friends see this streak</string>
     <string name="friends_see_streak_footer">Only the number of days practised in the app, never counts or totals.</string>
-    <string name="usual_time_nudge">Nudge at my usual time</string>
-    <string name="usual_time_detail">An hour before you usually practise, learned on this phone from the last two weeks.</string>
+    <string name="usual_time_nudge">Remind me at my usual time</string>
+    <string name="usual_time_detail">An hour before your usual practice time, based on the last two weeks.</string>
     <string name="usual_title">Shouldn\'t you be meditating?</string>
-    <string name="usual_body">You usually sit down for %s around now.</string>
-    <string name="usual_body_discreet">You usually sit down around now.</string>
+    <string name="usual_body">You usually do %s around now.</string>
+    <string name="usual_body_discreet">You usually practise around now.</string>
     <string name="server">Server</string>
 
     <!-- Passkeys in Settings and passkey unlock (design decisions 23 and 25) -->
@@ -387,20 +387,20 @@
     <string name="passkey_rename_named">Rename %1$s</string>
     <string name="passkey_remove_named">Remove %1$s</string>
     <string name="passkey_remove_title">Remove “%1$s”?</string>
-    <string name="passkey_remove_detail">It can no longer sign you in, and anywhere it is signed in now is signed out. The passkey itself stays in your password manager until you delete it there.</string>
-    <string name="passkey_remove_current">This phone signed in with it, so it is signed out here too. Your counts stay on it.</string>
+    <string name="passkey_remove_detail">This passkey will stop working and sign out devices using it. Delete it from your password manager separately.</string>
+    <string name="passkey_remove_current">You\'ll also be signed out on this phone. Your local counts won\'t be deleted.</string>
     <string name="passkey_remove">Remove</string>
-    <string name="passkey_last_way">This is the only way to sign in to your account, so it stays. Add another passkey or an email first.</string>
+    <string name="passkey_last_way">You can\'t remove your only sign-in method. Add another passkey or an email first.</string>
     <string name="passkey_other_account">That passkey belongs to another account.</string>
     <string name="unlock_card_title">Let your passkey unlock your counts on a new phone</string>
     <string name="unlock_card_detail">Sign in with your passkey on a new phone and your counts come back without the recovery code. It takes one fingerprint or screen lock.</string>
     <string name="unlock_card_action">Use my passkey</string>
     <string name="unlock_card_later">Not now</string>
-    <string name="unlock_card_no_output">This passkey can\'t unlock your counts. A new passkey can; the old one keeps signing you in.</string>
+    <string name="unlock_card_no_output">This passkey can\'t unlock your counts. Add a new passkey to enable it; this one will still sign you in.</string>
     <string name="unlock_card_new_passkey">Save a new passkey</string>
     <string name="recovery_detail_passkey">Your passkey can bring your counts to a new phone. This code is the way back without it, if you lose your password manager. Nobody else has it, not even us.</string>
     <string name="unlock_replace_title">Replace the unlock key?</string>
-    <string name="unlock_replace_detail">Other phones are signed out, and this passkey can no longer unlock your counts on a new phone. A phone it already unlocked keeps what it has.</string>
+    <string name="unlock_replace_detail">Other phones will be signed out, and this passkey won\'t unlock new phones. Already-unlocked phones keep their data.</string>
     <string name="unlock_replace_action">Replace the unlock key</string>
     <string name="unlock_replace_skip">Only remove it</string>
     <!-- 0.5: correcting a count, the Language page, Feedback -->
@@ -418,13 +418,13 @@
     <string name="correction_result">Result</string>
     <string name="save_count">Save %1$s</string>
     <string name="mala_reset">Reset to %1$s</string>
-    <string name="phone_language">The phone’s language: %1$s</string>
+    <string name="phone_language">Phone language: %1$s</string>
     <string name="machine_translated">Machine-translated</string>
     <string name="translation_help">A clumsy sentence in your language? Tell Karol:</string>
     <string name="feedback">Feedback</string>
     <string name="write_an_email">Write an email</string>
     <string name="report_on_github">Report a bug on GitHub</string>
     <string name="github_needs_account">Public, needs a GitHub account</string>
-    <string name="email_starts_with">The email starts with</string>
+    <string name="email_starts_with">Included in the email</string>
     <string name="email_starts_with_footer">You can delete it before sending. No counts or practices are added.</string>
 </resources>

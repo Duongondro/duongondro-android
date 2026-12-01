@@ -59,7 +59,7 @@ class LocaleStringsTest {
     private fun base(key: String) = key.substringBefore('#')
 
     @Test fun everyLanguageIsInThePicker() {
-        assertTrue("locales_config.xml lists no languages", locales.size >= 9)
+        assertTrue("locales_config.xml lists no languages", locales.size >= 3)
         val picker = File("src/main/kotlin/app/duongondro/ui/settings/SettingsScreen.kt").readText()
         for (locale in locales) assertTrue("$locale missing from the language picker", "\"$locale\"" in picker)
     }

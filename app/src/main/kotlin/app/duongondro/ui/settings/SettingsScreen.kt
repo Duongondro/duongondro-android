@@ -97,8 +97,8 @@ import app.duongondro.reminders.rememberNotificationPermission
 /** Settings › General › Language; off hides the row. */
 private const val SHOW_LANGUAGE = true
 
-/** The ten languages (design: Localisation). */
-internal val LANGUAGES = listOf("en", "de", "ru", "uk", "pl", "cs", "sk", "hu", "es", "fr")
+/** The active languages (design: Localisation). Other translations stay in res/ for later. */
+internal val LANGUAGES = listOf("en", "pl", "fr", "sk")
 
 @Composable
 fun SettingsScreen(

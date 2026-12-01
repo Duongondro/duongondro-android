@@ -6,18 +6,18 @@
     <string name="q_finished_short_refuge_female">Dokončila si meditáciu útočiska?</string>
     <string name="started_after_midnight_male">Začal som po polnoci</string>
     <string name="started_after_midnight_female">Začala som po polnoci</string>
-    <string name="friend_finished_male">%1$s dokončil %2$s</string>
-    <string name="friend_finished_female">%1$s dokončila %2$s</string>
+    <string name="friend_finished_male">%1$s urobil prax: %2$s</string>
+    <string name="friend_finished_female">%1$s urobila prax: %2$s</string>
     <string name="friend_not_yet_male">%s ešte necvičil</string>
     <string name="friend_not_yet_female">%s ešte necvičila</string>
-    <string name="friend_finished_unnamed_male">Priateľ dokončil %1$s</string>
-    <string name="friend_finished_unnamed_female">Priateľka dokončila %1$s</string>
+    <string name="friend_finished_unnamed_male">Priateľ urobil prax: %1$s</string>
+    <string name="friend_finished_unnamed_female">Priateľka urobila prax: %1$s</string>
     <string name="friend_not_yet_unnamed_male">Priateľ ešte necvičil</string>
     <string name="friend_not_yet_unnamed_female">Priateľka ešte necvičila</string>
     <string name="poke_unnamed_male">Šťuchnúť priateľa</string>
     <string name="poke_unnamed_female">Šťuchnúť priateľku</string>
     <string name="poked_unnamed_male">Šťuchnutie pre priateľa</string>
     <string name="poked_unnamed_female">Šťuchnutie pre priateľku</string>
-    <string name="push_ask_detail_unnamed_male">Potom ťa priateľ môže postrčiť a dozvieš sa, keď priatelia cvičia.</string>
-    <string name="push_ask_detail_unnamed_female">Potom ťa priateľka môže postrčiť a dozvieš sa, keď priatelia cvičia.</string>
+    <string name="push_ask_detail_unnamed_male">Dostávaj upozornenia, keď do teba priateľ štuchne alebo keď priatelia cvičia.</string>
+    <string name="push_ask_detail_unnamed_female">Dostávaj upozornenia, keď do teba priateľka štuchne alebo keď priatelia cvičia.</string>
 </resources>

@@ -75,6 +75,10 @@ android {
         }
     }
 
+    androidResources {
+        localeFilters += listOf("en", "pl", "fr", "sk")
+    }
+
     buildFeatures {
         compose = true
         buildConfig = true

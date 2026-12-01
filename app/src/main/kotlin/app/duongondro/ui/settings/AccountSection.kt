@@ -137,7 +137,7 @@ fun AccountSection(
                 Column {
                     Text(stringResource(R.string.account_name_detail), style = Theme.type.secondary, color = Theme.colors.soft,
                         modifier = Modifier.padding(bottom = Space.m))
-                    OutlinedTextField(name, { name = it.take(64) }, singleLine = true, label = { Text(stringResource(R.string.name)) })
+                    OutlinedTextField(name, { name = it.take(64) }, singleLine = true, label = { Text(stringResource(R.string.name_label)) })
                 }
             },
             confirmButton = {
