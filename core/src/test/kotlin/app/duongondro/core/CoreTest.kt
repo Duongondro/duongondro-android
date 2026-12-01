@@ -14,31 +14,20 @@ class CoreTest {
     private fun t(s: String) = Instant.parse(s)
     private fun builtIn(id: String) = Catalogue.builtIn.first { it.id == id }
 
-    @Test fun catalogueGates() {
-        val beginner = Catalogue.available(finishedNgondro = false, finishedShortRefuge = false).map { it.id }
+    @Test fun onlyThe8thKarmapaWaitsForNgondro() {
+        val beginner = Catalogue.available(finishedNgondro = false).map { it.id }
         assertTrue("short-refuge" in beginner)
-        assertFalse("dorje-sempa" in beginner)
-        assertFalse("8th-karmapa" in beginner)
+        assertTrue("ngöndro is open to everyone", listOf("refuge", "dorje-sempa", "mandala", "guru-yoga").all { it in beginner })
         assertTrue("16th-karmapa" in beginner)
-        val inNgondro = Catalogue.available(finishedNgondro = false, finishedShortRefuge = true).map { it.id }
-        assertTrue("mandala" in inNgondro)
-        assertFalse("8th-karmapa" in inNgondro)
-        assertTrue("short refuge stays open", "short-refuge" in inNgondro)
-        val done = Catalogue.available(finishedNgondro = true, finishedShortRefuge = true).map { it.id }
-        assertTrue("8th-karmapa" in done)
-        assertTrue("repeat rounds stay available", "dorje-sempa" in done)
-        assertTrue("short-refuge" in done)
+        assertFalse("8th-karmapa" in beginner)
+        val done = Catalogue.available(finishedNgondro = true).map { it.id }
+        assertEquals(Catalogue.builtIn.map { it.id }, done)
     }
 
-    /** duongondro-android#25: a phone signed in to an account (no onboarding answers) tracking Diamond Mind. */
-    @Test fun trackingAPracticeOpensItsGate() {
-        val signedIn = Catalogue.available(false, false, listOf("short-refuge", "dorje-sempa")).map { it.id }
-        assertTrue("the rest of ngöndro is offered", "refuge" in signedIn)
-        assertFalse("8th-karmapa" in signedIn)
-        val after = Catalogue.available(false, false, listOf("8th-karmapa")).map { it.id }
-        assertTrue("the 8th Karmapa means ngöndro is done", "guru-yoga" in after)
-        val custom = Catalogue.available(false, false, listOf("my-own-practice")).map { it.id }
-        assertFalse("a custom practice opens nothing", "refuge" in custom)
+    /** duongondro-android#25: a phone signed in to an account skips the question; what it tracks counts. */
+    @Test fun tracking8thKarmapaCountsAsFinishedNgondro() {
+        assertTrue("8th-karmapa" in Catalogue.available(false, listOf("8th-karmapa")).map { it.id })
+        assertFalse("a ngöndro part does not", "8th-karmapa" in Catalogue.available(false, listOf("guru-yoga")).map { it.id })
     }
 
     @Test fun karmapaMeditationsStartStreakOnly() {
