@@ -231,7 +231,7 @@ class OnboardingFlow : ViewModel() {
         step = target
     }
 
-    val available: List<Practice> get() = Catalogue.available(finishedNgondro, finishedShortRefuge)
+    val available: List<Practice> get() = Catalogue.available(finishedNgondro)
 
     fun isChosen(id: String) = chosen.any { it.practice.id == id }
 

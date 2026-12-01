@@ -1,8 +1,8 @@
 package app.duongondro.core
 
 /**
- * Where a practice sits on the path. The path only gates short refuge →
- * ngöndro → 8th Karmapa; it never judges combinations within ngöndro.
+ * Where a practice sits on the path. Only the 8th Karmapa is gated, by
+ * finishing ngöndro; the path never judges combinations within ngöndro.
  */
 enum class PracticeGroup { BeforeNgondro, Ngondro, AfterNgondro, AnyTime }
 
@@ -47,17 +47,17 @@ object Catalogue {
         Practice("amitabha", "Amitabha", "Meditation on the Buddha of Limitless Light", PracticeGroup.AnyTime, 500_000, true),
     )
 
-    /** Practices available given the onboarding answers. */
-    fun available(finishedNgondro: Boolean, finishedShortRefuge: Boolean): List<Practice> =
-        builtIn.filter {
-            when (it.group) {
-                PracticeGroup.AnyTime -> true
-                PracticeGroup.AfterNgondro -> finishedNgondro
-                PracticeGroup.Ngondro -> finishedNgondro || finishedShortRefuge
-                // Short refuge stays open to everyone: we don't judge.
-                PracticeGroup.BeforeNgondro -> true
-            }
-        }
+    /**
+     * Practices that can be added. Only the 8th Karmapa waits, for ngöndro to be
+     * finished (the owner, 1 December 2026); everything else, the four ngöndro
+     * parts included, is open to everyone. Tracking the 8th Karmapa already counts
+     * as finished, since a phone signed in to an existing account skips the
+     * onboarding question and gets its practices by sync (duongondro-android#25).
+     */
+    fun available(finishedNgondro: Boolean, tracked: Collection<String> = emptyList()): List<Practice> {
+        val pastNgondro = finishedNgondro || builtIn.any { it.group == PracticeGroup.AfterNgondro && it.id in tracked }
+        return builtIn.filter { it.group != PracticeGroup.AfterNgondro || pastNgondro }
+    }
 }
 
 /** Rounds of a counted practice: personal, never published. */
