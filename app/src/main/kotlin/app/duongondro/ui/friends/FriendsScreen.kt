@@ -310,10 +310,12 @@ private fun relative(at: Instant, now: Instant, locale: ULocale): String {
 
 @Composable
 private fun LeaderRow(l: FriendsBoard.Leader) {
-    Row(Modifier.fillMaxWidth().heightIn(min = Size.minTap).padding(horizontal = Space.l, vertical = Space.s),
+    Row(Modifier.fillMaxWidth().heightIn(min = Size.minTap).padding(horizontal = Space.l, vertical = Space.m),
         horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
-        Text("${l.friend.shownName()} · ${practiceName(l.streak.practice)}", Modifier.weight(1f),
-            style = Theme.type.body.copy(fontWeight = FontWeight.SemiBold), color = Theme.colors.ink)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xxs)) {
+            Text(l.friend.shownName(), style = Theme.type.body.copy(fontWeight = FontWeight.SemiBold), color = Theme.colors.ink)
+            Text(practiceName(l.streak.practice), style = Theme.type.footnote, color = Theme.colors.muted)
+        }
         Icon(painterResource(R.drawable.ic_flame), contentDescription = null, tint = Theme.colors.flame, modifier = Modifier.size(Space.l))
         Text("${l.streak.current}", style = Theme.type.body.copy(fontWeight = FontWeight.Bold), color = Theme.colors.flameText)
     }
