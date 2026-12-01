@@ -47,17 +47,27 @@ object Catalogue {
         Practice("amitabha", "Amitabha", "Meditation on the Buddha of Limitless Light", PracticeGroup.AnyTime, 500_000, true),
     )
 
-    /** Practices available given the onboarding answers. */
-    fun available(finishedNgondro: Boolean, finishedShortRefuge: Boolean): List<Practice> =
-        builtIn.filter {
+    /**
+     * Practices available given the onboarding answers and the practices already
+     * tracked. The path's gates only open (design: Overview): tracking a practice
+     * past a gate opens it, so a phone signed in to an existing account (which
+     * skips the questions) or one whose practices came by sync still offers the
+     * rest of ngöndro (duongondro-android#25).
+     */
+    fun available(finishedNgondro: Boolean, finishedShortRefuge: Boolean, tracked: Collection<String> = emptyList()): List<Practice> {
+        val groups = tracked.mapNotNull { id -> builtIn.firstOrNull { it.id == id }?.group }.toSet()
+        val pastNgondro = finishedNgondro || PracticeGroup.AfterNgondro in groups
+        val pastShortRefuge = pastNgondro || finishedShortRefuge || PracticeGroup.Ngondro in groups
+        return builtIn.filter {
             when (it.group) {
                 PracticeGroup.AnyTime -> true
-                PracticeGroup.AfterNgondro -> finishedNgondro
-                PracticeGroup.Ngondro -> finishedNgondro || finishedShortRefuge
+                PracticeGroup.AfterNgondro -> pastNgondro
+                PracticeGroup.Ngondro -> pastShortRefuge
                 // Short refuge stays open to everyone: we don't judge.
                 PracticeGroup.BeforeNgondro -> true
             }
         }
+    }
 }
 
 /** Rounds of a counted practice: personal, never published. */

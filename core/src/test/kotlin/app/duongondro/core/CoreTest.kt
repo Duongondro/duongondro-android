@@ -30,6 +30,17 @@ class CoreTest {
         assertTrue("short-refuge" in done)
     }
 
+    /** duongondro-android#25: a phone signed in to an account (no onboarding answers) tracking Diamond Mind. */
+    @Test fun trackingAPracticeOpensItsGate() {
+        val signedIn = Catalogue.available(false, false, listOf("short-refuge", "dorje-sempa")).map { it.id }
+        assertTrue("the rest of ngöndro is offered", "refuge" in signedIn)
+        assertFalse("8th-karmapa" in signedIn)
+        val after = Catalogue.available(false, false, listOf("8th-karmapa")).map { it.id }
+        assertTrue("the 8th Karmapa means ngöndro is done", "guru-yoga" in after)
+        val custom = Catalogue.available(false, false, listOf("my-own-practice")).map { it.id }
+        assertFalse("a custom practice opens nothing", "refuge" in custom)
+    }
+
     @Test fun karmapaMeditationsStartStreakOnly() {
         val byId = Catalogue.builtIn.associateBy { it.id }
         assertFalse("short refuge is always counted", byId.getValue("short-refuge").streakOnlyAllowed)

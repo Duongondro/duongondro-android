@@ -344,7 +344,7 @@ private fun AddPracticeDialog(model: AppModel, close: () -> Unit) {
     var custom by remember { mutableStateOf(false) }
     val tracked = snapshot.practices.map { it.id }.toSet()
     val prefs = snapshot.preferences
-    val options = Catalogue.available(prefs.finishedNgondro, prefs.finishedShortRefuge).filter { it.id !in tracked }
+    val options = Catalogue.available(prefs.finishedNgondro, prefs.finishedShortRefuge, tracked).filter { it.id !in tracked }
     val add = { p: TrackedPractice ->
         model.save(p.copy(sortOrder = (snapshot.practices.maxOfOrNull { it.sortOrder } ?: -1) + 1))
         close()
