@@ -32,8 +32,8 @@ android {
         applicationId = "app.duongondro"
         minSdk = 28
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.6"
+        versionCode = 8
+        versionName = "0.6.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GIT_REVISION", "\"${gitRevision.get()}\"")
         buildConfigField("boolean", "GIT_DIRTY", gitStatus.get().isNotEmpty().toString())
