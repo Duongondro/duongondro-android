@@ -132,8 +132,8 @@ private fun PracticeCard(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs + Space.xxs)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
-                Text(p.practice.shownName(), style = Theme.type.cardTitle, color = Theme.colors.ink, modifier = Modifier.weight(1f, fill = false))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.Top) {
+                Text(p.practice.shownName(), style = Theme.type.cardTitle, color = Theme.colors.ink, modifier = Modifier.weight(1f))
                 if (streak.current > 0) {
                     val label = pluralStringResource(R.plurals.days, streak.current, streak.current)
                     Row(Modifier.semantics { contentDescription = label }, verticalAlignment = Alignment.CenterVertically,
@@ -141,7 +141,7 @@ private fun PracticeCard(
                         Icon(painterResource(R.drawable.ic_flame), contentDescription = null, tint = Theme.colors.flame,
                             modifier = Modifier.size(Size.cardFlame))
                         Text("${streak.current}", style = Theme.type.secondary.copy(fontWeight = FontWeight.Bold),
-                            color = Theme.colors.ink)
+                            color = Theme.colors.ink, maxLines = 1, softWrap = false)
                     }
                 }
             }
