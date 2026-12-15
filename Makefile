@@ -27,6 +27,9 @@ install: build        ## Install the debug APK on the running emulator
 release:              ## Release bundle; refuses a dirty tree
 	$(GRADLE) :app:bundleRelease
 
+play:                 ## Google Play release bundle (no sideload update check, no built-in cover artwork)
+	$(GRADLE) :app:bundleRelease -Pduongondro.sideloadApk=false -Pduongondro.includeArtwork=false
+
 apk:                  ## Signed release APK for sideloading; refuses a dirty tree (signing: app/build.gradle.kts)
 	$(GRADLE) :app:assembleRelease
 	@ls app/build/outputs/apk/release/*.apk

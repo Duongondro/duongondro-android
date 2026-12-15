@@ -455,4 +455,8 @@
     <string name="public_streaks_row">Tes séries publiques</string>
     <string name="public_streaks_none">Aucune partagée</string>
     <string name="public_streaks_count">%1$d sur %2$d</string>
+    <string name="cover_bundle_import">Importer un pack de couvertures (.zip)</string>
+    <string name="cover_bundle_title">Pack de couvertures</string>
+    <string name="cover_bundle_imported">%1$d photos de couverture importées.</string>
+    <string name="cover_bundle_empty">Aucune image correspondante trouvée dans ce ZIP. Nomme les fichiers selon l’identifiant de pratique (ex. refuge.jpg, dorje-sempa.png).</string>
 </resources>

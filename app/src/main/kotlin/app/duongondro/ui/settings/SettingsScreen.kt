@@ -5,6 +5,8 @@ import app.duongondro.ui.shownName
 import app.duongondro.ui.shownSecondName
 import androidx.compose.ui.platform.LocalConfiguration
 import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -76,7 +78,10 @@ import app.duongondro.BuildConfig
 import app.duongondro.R
 import app.duongondro.core.Catalogue
 import app.duongondro.core.TrackedPractice
+import app.duongondro.data.CoverBundle
 import app.duongondro.model.AppModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import app.duongondro.ui.PracticeName
 import app.duongondro.ui.card
 import app.duongondro.ui.onboarding.CustomPracticeDialog
@@ -106,8 +111,28 @@ fun SettingsScreen(
     openSignIn: () -> Unit, openNewAccount: () -> Unit, openRecoveryCode: () -> Unit, openInvite: () -> Unit,
     openPasskeys: () -> Unit = {}, openLanguage: () -> Unit = {}, openFeedback: () -> Unit = {},
 ) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val snapshot by model.snapshot.collectAsStateWithLifecycle()
     var adding by remember { mutableStateOf(false) }
+    var coverBundleResult by remember { mutableStateOf<Int?>(null) }
+    var coverBundleError by remember { mutableStateOf<String?>(null) }
+    val coverBundlePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            try {
+                val trackedIds = snapshot.practices.mapTo(HashSet()) { it.id }
+                val res = withContext(Dispatchers.IO) {
+                    val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: throw IllegalStateException("Could not open the selected file.")
+                    CoverBundle.importZip(context, bytes, trackedIds)
+                }
+                coverBundleResult = res.imported
+            } catch (e: Exception) {
+                coverBundleError = e.message ?: e.toString()
+            }
+        }
+    }
     Column(
         Modifier.fillMaxSize().background(Theme.colors.ground).verticalScroll(rememberScrollState())
             .padding(horizontal = Space.xl).padding(top = Space.l, bottom = Space.xl),
@@ -118,6 +143,10 @@ fun SettingsScreen(
             ListRow(stringResource(R.string.your_practices), detail = "${snapshot.activePractices.size}", chevron = true, onClick = openPractices)
             RowDivider()
             ListRow(stringResource(R.string.add_practice), titleColor = Theme.colors.accent, semibold = true, onClick = { adding = true })
+            RowDivider()
+            ListRow(stringResource(R.string.cover_bundle_import), titleColor = Theme.colors.accent, onClick = {
+                coverBundlePicker.launch(arrayOf("application/zip", "application/octet-stream", "*/*"))
+            })
         }
 
         CardSection(stringResource(R.string.section_general)) {
@@ -166,6 +195,27 @@ fun SettingsScreen(
         AboutSection(model.accounts, openAbout, openFeedback)
     }
     if (adding) AddPracticeDialog(model) { adding = false }
+    coverBundleResult?.let { count ->
+        AlertDialog(
+            onDismissRequest = { coverBundleResult = null },
+            title = { Text(stringResource(R.string.cover_bundle_title)) },
+            text = {
+                Text(
+                    if (count > 0) stringResource(R.string.cover_bundle_imported, count)
+                    else stringResource(R.string.cover_bundle_empty),
+                )
+            },
+            confirmButton = { TextButton(onClick = { coverBundleResult = null }) { Text(stringResource(R.string.ok)) } },
+        )
+    }
+    coverBundleError?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { coverBundleError = null },
+            title = { Text(stringResource(R.string.import_failed_title)) },
+            text = { Text(msg) },
+            confirmButton = { TextButton(onClick = { coverBundleError = null }) { Text(stringResource(R.string.ok)) } },
+        )
+    }
 }
 
 /** The practices, with the archived ones behind a row. */

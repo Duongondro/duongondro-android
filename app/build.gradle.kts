@@ -40,6 +40,19 @@ android {
         // Sideloaded APK builds check for newer GitHub releases; Play Store builds pass -Pduongondro.sideloadApk=false.
         val sideloadApk = providers.gradleProperty("duongondro.sideloadApk").map { it.toBoolean() }.orElse(true).get()
         buildConfigField("boolean", "SIDELOAD_APK", sideloadApk.toString())
+        // Play Store builds can omit built-in cover drawables with -Pduongondro.includeArtwork=false.
+        val includeArtwork = providers.gradleProperty("duongondro.includeArtwork").map { it.toBoolean() }.orElse(true).get()
+        buildConfigField("boolean", "INCLUDE_ARTWORK", includeArtwork.toString())
+    }
+
+    sourceSets.getByName("main") {
+        val includeArtwork = providers.gradleProperty("duongondro.includeArtwork").map { it.toBoolean() }.orElse(true).get()
+        if (includeArtwork) {
+            kotlin.srcDir("src/artwork/kotlin")
+            res.srcDir("src/artwork/res")
+        } else {
+            kotlin.srcDir("src/noartwork/kotlin")
+        }
     }
 
     // The release key lives outside the repository. A properties file names the

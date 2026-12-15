@@ -451,4 +451,8 @@
     <string name="public_streaks_row">Your public streaks</string>
     <string name="public_streaks_none">None shared</string>
     <string name="public_streaks_count">%1$d of %2$d</string>
+    <string name="cover_bundle_import">Import cover bundle (.zip)</string>
+    <string name="cover_bundle_title">Cover bundle</string>
+    <string name="cover_bundle_imported">Imported %1$d cover photos.</string>
+    <string name="cover_bundle_empty">No matching cover images found in this ZIP. Name images by practice ID (e.g. refuge.jpg, dorje-sempa.png).</string>
 </resources>

@@ -463,4 +463,8 @@
     <string name="public_streaks_row">Twoje publiczne serie</string>
     <string name="public_streaks_none">Żadna nieudostępniona</string>
     <string name="public_streaks_count">%1$d z %2$d</string>
+    <string name="cover_bundle_import">Importuj paczkę okładek (.zip)</string>
+    <string name="cover_bundle_title">Paczka okładek</string>
+    <string name="cover_bundle_imported">Zaimportowano okładek: %1$d.</string>
+    <string name="cover_bundle_empty">Nie znaleziono pasujących obrazów w tym pliku ZIP. Nazwij pliki według ID praktyki (np. refuge.jpg, dorje-sempa.png).</string>
 </resources>

@@ -450,4 +450,8 @@
     <string name="public_streaks_row">Tvoje verejné série</string>
     <string name="public_streaks_none">Žiadne zdieľané</string>
     <string name="public_streaks_count">%1$d z %2$d</string>
+    <string name="cover_bundle_import">Importovať balík obalov (.zip)</string>
+    <string name="cover_bundle_title">Balík obalov</string>
+    <string name="cover_bundle_imported">Importovaných obalov: %1$d.</string>
+    <string name="cover_bundle_empty">V tomto súbore ZIP sa nenašli žiadne zodpovedajúce obrázky. Pomenuj súbory podľa ID cvičenia (napr. refuge.jpg, dorje-sempa.png).</string>
 </resources>

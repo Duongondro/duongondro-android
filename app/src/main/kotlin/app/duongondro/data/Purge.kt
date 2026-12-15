@@ -59,16 +59,9 @@ object Covers {
     fun photo(context: Context, practiceId: String): Bitmap? =
         file(context, practiceId).takeIf { it.isFile }?.let { BitmapFactory.decodeFile(it.path) }
 
-    /** The thangka a built-in practice shows by default, if the app has one. */
+    /** The thangka a built-in practice shows by default, if this build includes artwork. */
     @DrawableRes
-    fun builtIn(practiceId: String): Int? = when (practiceId) {
-        "refuge" -> R.drawable.cover_refuge
-        "dorje-sempa" -> R.drawable.cover_dorje_sempa
-        "mandala" -> R.drawable.cover_mandala
-        "guru-yoga" -> R.drawable.cover_guru_yoga
-        "8th-karmapa" -> R.drawable.cover_8th_karmapa
-        else -> null
-    }
+    fun builtIn(practiceId: String): Int? = BuiltInCovers.drawable(practiceId)
 
     fun has(context: Context, practiceId: String) = file(context, practiceId).isFile || builtIn(practiceId) != null
 
@@ -78,7 +71,19 @@ object Covers {
      * applies the photo's rotation. Returns false when it cannot be read.
      */
     fun save(context: Context, uri: Uri, practiceId: String): Boolean = try {
-        val source = ImageDecoder.createSource(context.contentResolver, uri)
+        saveSource(context, ImageDecoder.createSource(context.contentResolver, uri), practiceId)
+    } catch (_: Exception) {
+        false
+    }
+
+    /** Saves raw image bytes (e.g. from a cover bundle `.zip`), scaled and re-encoded as JPEG. */
+    fun saveBytes(context: Context, bytes: ByteArray, practiceId: String): Boolean = try {
+        saveSource(context, ImageDecoder.createSource(java.nio.ByteBuffer.wrap(bytes)), practiceId)
+    } catch (_: Exception) {
+        false
+    }
+
+    private fun saveSource(context: Context, source: ImageDecoder.Source, practiceId: String): Boolean {
         val bitmap = ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
             decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             val scale = minOf(1f, LONGEST_SIDE / maxOf(info.size.width, info.size.height))
@@ -89,9 +94,7 @@ object Covers {
         val temp = File(folder(context), "$practiceId.tmp")
         temp.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, QUALITY, it) }
         check(temp.renameTo(target)) { "could not store the cover" }
-        true
-    } catch (e: Exception) {
-        false
+        return true
     }
 
     fun remove(context: Context, practiceId: String) {
