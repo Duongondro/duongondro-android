@@ -353,6 +353,22 @@ class AppModel(
         accounts?.scheduleSync()
     }
 
+    /** Adds a new practice in natural Ngöndro order (for ngöndro parts) and syncs any shifted orders. */
+    fun addPractice(p: TrackedPractice) = perform {
+        val existing = snapshot.value.practices
+        val order = app.duongondro.core.Catalogue.orderedIdsAfterAdding(existing.map { it.practice }, p.practice)
+        val idx = order.indexOf(p.id).takeIf { it >= 0 } ?: existing.size
+        store.save(p.copy(sortOrder = idx))
+        store.reorder(order)
+        accounts?.scheduleSync()
+    }
+
+    /** Persists a manual practice reorder and syncs changed practice records. */
+    fun reorder(ids: List<String>) = perform {
+        store.reorder(ids)
+        accounts?.scheduleSync()
+    }
+
     fun updatePreferences(change: (Preferences) -> Preferences) = perform { store.save(change(snapshot.value.preferences)) }
 
     /** Imports a parsed backup bundle into the local store, then triggers sync if signed in. */

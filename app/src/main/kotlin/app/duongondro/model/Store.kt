@@ -65,6 +65,7 @@ data class ImportResult(val practicesAdded: Int, val sessionsAdded: Int)
 interface Store {
     val snapshot: StateFlow<Snapshot>
     suspend fun save(practice: TrackedPractice)
+    suspend fun reorder(ids: List<String>)
     suspend fun insert(session: Session)
 
     /**
@@ -95,6 +96,11 @@ class InMemoryStore(initial: Snapshot = Snapshot()) : Store {
 
     override suspend fun save(practice: TrackedPractice) = state.update { s ->
         s.copy(practices = (s.practices.filter { it.id != practice.id } + practice).sortedBy { it.sortOrder })
+    }
+
+    override suspend fun reorder(ids: List<String>) = state.update { s ->
+        val index = ids.withIndex().associate { (i, id) -> id to i }
+        s.copy(practices = s.practices.map { p -> index[p.id]?.let { p.copy(sortOrder = it) } ?: p }.sortedBy { it.sortOrder })
     }
 
     override suspend fun insert(session: Session) {

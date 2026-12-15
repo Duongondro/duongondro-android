@@ -454,4 +454,7 @@
     <string name="cover_bundle_title">Balík obalov</string>
     <string name="cover_bundle_imported">Importovaných obalov: %1$d.</string>
     <string name="cover_bundle_empty">V tomto súbore ZIP sa nenašli žiadne zodpovedajúce obrázky. Pomenuj súbory podľa ID cvičenia (napr. refuge.jpg, dorje-sempa.png).</string>
+    <string name="reorder">Zmeniť poradie</string>
+    <string name="move_up">Posunúť hore</string>
+    <string name="move_down">Posunúť dole</string>
 </resources>

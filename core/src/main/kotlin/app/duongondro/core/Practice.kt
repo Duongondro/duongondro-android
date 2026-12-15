@@ -58,6 +58,39 @@ object Catalogue {
         val pastNgondro = finishedNgondro || builtIn.any { it.group == PracticeGroup.AfterNgondro && it.id in tracked }
         return builtIn.filter { it.group != PracticeGroup.AfterNgondro || pastNgondro }
     }
+
+    /**
+     * Order of practice IDs after adding [added] to [existing] (sorted by sortOrder).
+     * Ngöndro practices default to their natural order (refuge → dorje-sempa → mandala → guru-yoga)
+     * relative to any Ngöndro practices already tracked; other practices append at the end.
+     */
+    fun orderedIdsAfterAdding(existing: List<Practice>, added: Practice): List<String> {
+        val ids = existing.map { it.id }.filter { it != added.id }.toMutableList()
+        if (added.group != PracticeGroup.Ngondro) {
+            ids.add(added.id)
+            return ids
+        }
+        val addedRank = builtIn.indexOfFirst { it.id == added.id }
+        if (addedRank < 0) {
+            ids.add(added.id)
+            return ids
+        }
+        val filtered = existing.filter { it.id != added.id }
+        val beforeIdx = filtered.indexOfFirst { p ->
+            p.group == PracticeGroup.Ngondro && builtIn.indexOfFirst { it.id == p.id } > addedRank
+        }
+        if (beforeIdx >= 0) {
+            ids.add(beforeIdx, added.id)
+            return ids
+        }
+        val lastNgondro = filtered.indexOfLast { it.group == PracticeGroup.Ngondro }
+        if (lastNgondro >= 0) {
+            ids.add(lastNgondro + 1, added.id)
+            return ids
+        }
+        ids.add(added.id)
+        return ids
+    }
 }
 
 /** Rounds of a counted practice: personal, never published. */

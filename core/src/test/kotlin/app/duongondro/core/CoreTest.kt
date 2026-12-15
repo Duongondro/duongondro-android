@@ -198,4 +198,21 @@ class CoreTest {
         assertEquals("public streaks count tracked days only", 1, r.currentTracked)
         assertEquals(100, r.longest)
     }
+
+    @Test fun ngondroPracticesInsertInNaturalOrder() {
+        fun byId(id: String) = Catalogue.builtIn.first { it.id == id }
+        val existing = listOf(byId("short-refuge"), byId("dorje-sempa"), byId("chenrezig"))
+        assertEquals(
+            listOf("short-refuge", "refuge", "dorje-sempa", "chenrezig"),
+            Catalogue.orderedIdsAfterAdding(existing, byId("refuge")),
+        )
+        assertEquals(
+            listOf("short-refuge", "dorje-sempa", "mandala", "chenrezig"),
+            Catalogue.orderedIdsAfterAdding(existing, byId("mandala")),
+        )
+        assertEquals(
+            listOf("short-refuge", "dorje-sempa", "chenrezig", "amitabha"),
+            Catalogue.orderedIdsAfterAdding(existing, byId("amitabha")),
+        )
+    }
 }

@@ -68,6 +68,17 @@ class SqliteStore(
     /** A change by hand: its settings time is stamped when a setting differs from what is stored. */
     override suspend fun save(practice: TrackedPractice) = write { upsert(it, practice, edited = true) }
 
+    /** Reorders practices by ID; only practices whose sort_order changed are marked dirty for sync. */
+    override suspend fun reorder(ids: List<String>) = write { db ->
+        val now = clock().syncMillis()
+        ids.forEachIndexed { i, id ->
+            db.execSQL(
+                "UPDATE practices SET sort_order = ?, dirty = 1, settings_at = ?, changed_at = ? WHERE id = ? AND sort_order != ?",
+                arrayOf<Any>(i, now, nextPracticeStamp(db, id), id, i),
+            )
+        }
+    }
+
     override suspend fun insert(session: Session) = write { db ->
         db.insertOrThrow("sessions", null, ContentValues().apply {
             put("updated_at", clock().toSyncTime().toEpochMilli())

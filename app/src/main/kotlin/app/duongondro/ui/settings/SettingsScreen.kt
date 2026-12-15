@@ -26,6 +26,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.TimePicker
@@ -218,21 +220,83 @@ fun SettingsScreen(
     }
 }
 
-/** The practices, with the archived ones behind a row. */
+/** The practices, reorderable, with the archived ones behind a row. */
 @Composable
 fun PracticeListScreen(model: AppModel, openPractice: (String) -> Unit, openArchived: () -> Unit, back: () -> Unit) {
     val snapshot by model.snapshot.collectAsStateWithLifecycle()
+    val active = snapshot.activePractices
+    val archivedIds = snapshot.practices.filter { it.archived }.map { it.id }
+    var reordering by rememberSaveable { mutableStateOf(false) }
+    if (active.size <= 1 && reordering) reordering = false
     Page(stringResource(R.string.your_practices), back) {
-        CardSection {
-            val archived = snapshot.practices.count { it.archived }
-            snapshot.activePractices.forEachIndexed { i, p ->
-                if (i > 0) RowDivider()
-                PracticeRow(p, openPractice)
+        if (active.size > 1) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = { reordering = !reordering }) {
+                    Text(
+                        stringResource(if (reordering) R.string.done else R.string.reorder),
+                        color = Theme.colors.accent,
+                    )
+                }
             }
-            if (archived > 0) {
-                if (snapshot.activePractices.isNotEmpty()) RowDivider()
+        }
+        CardSection {
+            val archived = archivedIds.size
+            active.forEachIndexed { i, p ->
+                if (i > 0) RowDivider()
+                if (reordering) {
+                    ReorderPracticeRow(
+                        p = p,
+                        canMoveUp = i > 0,
+                        canMoveDown = i < active.lastIndex,
+                        onMoveUp = {
+                            val ids = active.map { it.id }.toMutableList()
+                            ids[i] = ids[i - 1].also { ids[i - 1] = ids[i] }
+                            model.reorder(ids + archivedIds)
+                        },
+                        onMoveDown = {
+                            val ids = active.map { it.id }.toMutableList()
+                            ids[i] = ids[i + 1].also { ids[i + 1] = ids[i] }
+                            model.reorder(ids + archivedIds)
+                        },
+                    )
+                } else {
+                    PracticeRow(p, openPractice)
+                }
+            }
+            if (archived > 0 && !reordering) {
+                if (active.isNotEmpty()) RowDivider()
                 ListRow(stringResource(R.string.archived_n, archived), chevron = true, onClick = openArchived)
             }
+        }
+    }
+}
+
+@Composable
+private fun ReorderPracticeRow(
+    p: TrackedPractice,
+    canMoveUp: Boolean,
+    canMoveDown: Boolean,
+    onMoveUp: () -> Unit,
+    onMoveDown: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = Size.minTap).padding(start = Space.l, end = Space.xs, top = Space.xs, bottom = Space.xs),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PracticeName(p.practice, modifier = Modifier.weight(1f))
+        IconButton(onClick = onMoveUp, enabled = canMoveUp) {
+            Icon(
+                Icons.Filled.KeyboardArrowUp,
+                contentDescription = stringResource(R.string.move_up),
+                tint = if (canMoveUp) Theme.colors.ink else Theme.colors.muted.copy(alpha = 0.35f),
+            )
+        }
+        IconButton(onClick = onMoveDown, enabled = canMoveDown) {
+            Icon(
+                Icons.Filled.KeyboardArrowDown,
+                contentDescription = stringResource(R.string.move_down),
+                tint = if (canMoveDown) Theme.colors.ink else Theme.colors.muted.copy(alpha = 0.35f),
+            )
         }
     }
 }
@@ -412,7 +476,7 @@ private fun AddPracticeDialog(model: AppModel, close: () -> Unit) {
     val prefs = snapshot.preferences
     val options = Catalogue.available(prefs.finishedNgondro, tracked).filter { it.id !in tracked }
     val add = { p: TrackedPractice ->
-        model.save(p.copy(sortOrder = (snapshot.practices.maxOfOrNull { it.sortOrder } ?: -1) + 1))
+        model.addPractice(p)
         close()
     }
     if (custom) {
