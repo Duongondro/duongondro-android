@@ -3,6 +3,7 @@ package app.duongondro.core
 import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
+import java.time.LocalTime
 import java.time.ZoneId
 import java.util.UUID
 
@@ -36,20 +37,60 @@ data class Session(
 }
 
 /**
- * The after-midnight sheet: a session logged after midnight whose estimated
- * start falls before it counts for the earlier day, and the app says so with a
- * one-tap switch to the other day. Nothing is backdated further than that.
+ * Which day a session just logged counts for (design: Social › Which day a
+ * session counts for, decision 18), and the after-midnight sheet that names it.
+ *
+ * - The night belongs to the day before: a session logged before 02:00 local
+ *   time counts for the previous day, and the first one of the night opens the
+ *   sheet with a one-tap switch to the logging day. Later sessions of the same
+ *   night (logged since midnight, before 02:00) follow that answer without asking.
+ * - The night outlasts 02:00 while the person keeps practising: a session logged
+ *   after 02:00, less than 40 minutes after a session that counted for the day
+ *   before its own logging day, counts for that same day, without a sheet; a gap
+ *   of 40 minutes or more ends the night.
+ * - Any other session counts for the local date of its (estimated) start.
+ *
+ * Nothing is backdated further than one day.
  */
 data class AfterMidnight(val countedFor: LocalDate, val alternative: LocalDate, val startedAround: Instant) {
+    /** The day a session counts for, and the sheet to show for it, if any. */
+    data class Settled(val day: LocalDate, val sheet: AfterMidnight?)
+
     companion object {
-        /** Null when there is nothing to say: an exact start, or start and logging on one date. */
-        fun check(session: Session): AfterMidnight? {
-            if (session.startExact) return null
-            val started = civilDate(session.startedAt, session.zone)
-            val logged = civilDate(session.loggedAt, session.zone)
-            if (!started.isBefore(logged)) return null
-            val counted = session.chosenDay ?: started
-            return AfterMidnight(counted, if (counted == started) logged else started, session.startedAt)
+        val CUTOFF: LocalTime = LocalTime.of(2, 0)
+        val CHAIN: Duration = Duration.ofMinutes(40)
+
+        /**
+         * Settles the day of [session], just finalised, given the sessions logged
+         * before it (any practice). Exactly timed sessions from early builds and
+         * corrections keep their own day.
+         */
+        fun settle(session: Session, earlier: List<Session>): Settled {
+            if (session.startExact || session.correction) return Settled(session.day, null)
+            val zone = session.zone
+            val logged = session.loggedAt.atZone(zone)
+            val loggedDay = logged.toLocalDate()
+            val before = earlier.filter { !it.correction && it.id != session.id && it.loggedAt.isBefore(session.loggedAt) }
+            if (logged.toLocalTime().isBefore(CUTOFF)) {
+                // The first session of the night asks; the rest follow its answer.
+                val sameNight = before.filter {
+                    val l = it.loggedAt.atZone(zone)
+                    l.toLocalDate() == loggedDay && l.toLocalTime().isBefore(CUTOFF)
+                }.maxByOrNull { it.loggedAt }
+                if (sameNight != null && (sameNight.day == loggedDay || sameNight.day == loggedDay.minusDays(1))) {
+                    return Settled(sameNight.day, null)
+                }
+                val day = loggedDay.minusDays(1)
+                return Settled(day, AfterMidnight(day, loggedDay, session.startedAt))
+            }
+            val previous = before.maxByOrNull { it.loggedAt }
+            if (previous != null && Duration.between(previous.loggedAt, session.loggedAt) < CHAIN) {
+                val previousLogged = civilDate(previous.loggedAt, previous.zone)
+                if (previous.day == previousLogged.minusDays(1) && previous.day == loggedDay.minusDays(1)) {
+                    return Settled(previous.day, null)
+                }
+            }
+            return Settled(civilDate(session.startedAt, zone), null)
         }
     }
 }
