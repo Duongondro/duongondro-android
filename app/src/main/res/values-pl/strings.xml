@@ -439,4 +439,17 @@
     <string name="github_needs_account">Publicznie, wymaga konta na GitHubie</string>
     <string name="email_starts_with">W treści e-maila</string>
     <string name="email_starts_with_footer">Możesz to usunąć przed wysłaniem. Nie dodajemy żadnych liczb ani praktyk.</string>
+    <string name="import_header">Import</string>
+    <string name="import_from_backup">Importuj z kopii zapasowej</string>
+    <string name="import_footer">Przywróć praktyki i sesje z kopii zapasowej Duongöndro w formacie JSON lub CSV (.zip). Istniejące dane pozostaną bez zmian. Eksport PDF służy tylko do odczytu i druku.</string>
+    <string name="import_confirm_title">Zaimportować kopię?</string>
+    <string name="import_confirm_body">Dodać %1$d nowych praktyk i %2$d nowych sesji z tej kopii? Istniejące sesje pozostaną bez zmian.</string>
+    <string name="import_action">Importuj</string>
+    <string name="import_nothing_new">Wszystko z tej kopii jest już na tym telefonie.</string>
+    <string name="import_done_title">Zaimportowano kopię</string>
+    <string name="import_done_body">Dodano %1$d praktyk i %2$d sesji.</string>
+    <string name="import_failed_title">Import nie powiódł się</string>
+    <string name="update_available_title">Dostępne jest Duongöndro %1$s</string>
+    <string name="update_available_detail">Stuknij, aby pobrać nowy plik APK.</string>
+    <string name="dismiss">Zamknij</string>
 </resources>

@@ -354,7 +354,9 @@ class AccountManager(
         get() {
             if (!prefs.getBoolean(SIGN_UP_UNFINISHED, false)) return false
             // Only while the session lives: after a 401 (or none) there is nothing to resume.
-            val live = _state.value.status.let { it == AccountStatus.NEEDS_KEYS || it == AccountStatus.READY }
+            // Also done if a PRF passkey already covers the account (design#33).
+            val status = _state.value.status
+            val live = status == AccountStatus.NEEDS_KEYS || (status == AccountStatus.READY && !_passkeys.value.unlocks)
             if (!live) signUpFinished()
             return live
         }
@@ -636,6 +638,9 @@ class AccountManager(
      * passkey once the keys exist. Forgotten once used.
      */
     @Volatile private var heldPrf: Prf.Result? = null
+
+    /** True when the passkey ceremony produced PRF output that will seal U once keys exist. */
+    val hasPendingPrf: Boolean get() = heldPrf?.output != null
 
     /** Seals U for a passkey that gave its PRF output; failures leave it for the Settings card. */
     private suspend fun sealForPasskey(prf: Prf.Result) {

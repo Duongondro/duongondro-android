@@ -37,6 +37,9 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("String", "GIT_REVISION", "\"${gitRevision.get()}\"")
         buildConfigField("boolean", "GIT_DIRTY", gitStatus.get().isNotEmpty().toString())
+        // Sideloaded APK builds check for newer GitHub releases; Play Store builds pass -Pduongondro.sideloadApk=false.
+        val sideloadApk = providers.gradleProperty("duongondro.sideloadApk").map { it.toBoolean() }.orElse(true).get()
+        buildConfigField("boolean", "SIDELOAD_APK", sideloadApk.toString())
     }
 
     // The release key lives outside the repository. A properties file names the

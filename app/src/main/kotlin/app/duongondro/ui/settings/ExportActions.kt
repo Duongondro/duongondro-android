@@ -127,7 +127,16 @@ class ExportController(private val context: Context, private val model: AppModel
                     val friends = if (account == null) emptyList()
                         else accounts.friends.value.friends.map { ExportContent.FriendRow(it.user, it.displayName, it.gender, null) }
                     val content = ExportFiles.content(localized, snapshot, server, known, account, friends, now)
-                    if (format == ExportFormat.PDF) ExportFiles.pdf(localized, content, buildLabel(), now) else ExportFiles.csv(localized, content, now)
+                    if (format == ExportFormat.PDF) {
+                        ExportFiles.pdf(localized, content, buildLabel(), now)
+                    } else {
+                        val manifest = DataExport.practiceJson(
+                            DataExport.merged(snapshot, server, known),
+                            "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                            now,
+                        ).toByteArray(Charsets.UTF_8)
+                        ExportFiles.csv(localized, content, now, practiceJson = manifest)
+                    }
                 }
             }
             Exports.write(context, bytes, format.fileName(now))

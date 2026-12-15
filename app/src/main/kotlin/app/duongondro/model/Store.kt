@@ -50,6 +50,17 @@ data class Preferences(
     val usualTimeNudge: Boolean = false,
 )
 
+/** Parsed contents of a re-importable Duongöndro backup (design#40). */
+data class BackupData(
+    val practices: List<TrackedPractice>,
+    val sessions: List<Session>,
+    val seeds: List<StreakSeed>,
+    val preferences: Preferences?,
+)
+
+/** Counts of rows actually added by a backup import. */
+data class ImportResult(val practicesAdded: Int, val sessionsAdded: Int)
+
 /** The local database: every write goes through here, the UI observes `snapshot`. */
 interface Store {
     val snapshot: StateFlow<Snapshot>
@@ -73,6 +84,7 @@ interface Store {
     suspend fun choose(day: LocalDate?, forSession: UUID)
     suspend fun save(preferences: Preferences)
     suspend fun completeOnboarding(practices: List<TrackedPractice>, seeds: List<StreakSeed>, preferences: Preferences)
+    suspend fun importBackup(backup: BackupData): ImportResult
     suspend fun eraseAll()
 }
 
@@ -120,6 +132,50 @@ class InMemoryStore(initial: Snapshot = Snapshot()) : Store {
 
     override suspend fun completeOnboarding(practices: List<TrackedPractice>, seeds: List<StreakSeed>, preferences: Preferences) =
         state.update { it.copy(practices = practices.sortedBy { p -> p.sortOrder }, seeds = seeds, preferences = preferences) }
+
+    override suspend fun importBackup(backup: BackupData): ImportResult {
+        var practicesAdded = 0
+        var sessionsAdded = 0
+        state.update { current ->
+            val hadNoPractices = current.practices.isEmpty()
+            val byId = current.practices.associateBy { it.id }.toMutableMap()
+            for (p in backup.practices) {
+                val existing = byId[p.id]
+                if (existing == null) {
+                    byId[p.id] = p
+                    practicesAdded++
+                } else if (p.openingCount > existing.openingCount) {
+                    byId[p.id] = existing.copy(openingCount = p.openingCount)
+                }
+            }
+            val seenSessions = current.sessions.mapTo(HashSet()) { it.id }
+            val addedSessions = backup.sessions.filter { it.practiceId in byId && seenSessions.add(it.id) }
+            sessionsAdded = addedSessions.size
+            val seedsByPractice = current.seeds.associateBy { it.practiceId }.toMutableMap()
+            for (s in backup.seeds) {
+                if (s.practiceId !in byId) continue
+                val existing = seedsByPractice[s.practiceId]
+                if (existing == null || s.lastDay > existing.lastDay ||
+                    (s.lastDay == existing.lastDay && s.days > existing.days) ||
+                    (s.lastDay == existing.lastDay && s.days == existing.days && (s.longest ?: 0) > (existing.longest ?: 0))) {
+                    seedsByPractice[s.practiceId] = s
+                }
+            }
+            val prefs = when {
+                hadNoPractices && backup.preferences != null -> backup.preferences.copy(onboarded = true)
+                backup.preferences?.finishedNgondro == true && !current.preferences.finishedNgondro ->
+                    current.preferences.copy(finishedNgondro = true)
+                else -> current.preferences
+            }
+            current.copy(
+                practices = byId.values.sortedBy { it.sortOrder },
+                sessions = (current.sessions + addedSessions).sortedBy { it.startedAt },
+                seeds = seedsByPractice.values.toList(),
+                preferences = prefs,
+            )
+        }
+        return ImportResult(practicesAdded, sessionsAdded)
+    }
 
     override suspend fun eraseAll() { state.value = Snapshot() }
 }

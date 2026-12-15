@@ -71,8 +71,14 @@ object CsvExport {
 
     fun table(table: Table, header: (Column) -> String): String = Csv.table(table.columns.map(header), table.rows)
 
-    /** The ZIP: README.txt and one `<name>.csv` per table. */
-    fun zip(content: ExportContent, header: (Column) -> String, now: Instant = Instant.now(), aFriend: String = "A friend"): ByteArray {
+    /** The ZIP: README.txt, one `<name>.csv` per table, and optionally practice.json for re-importing. */
+    fun zip(
+        content: ExportContent,
+        header: (Column) -> String,
+        now: Instant = Instant.now(),
+        aFriend: String = "A friend",
+        practiceJson: ByteArray? = null,
+    ): ByteArray {
         val out = ByteArrayOutputStream()
         ZipOutputStream(out).use { z ->
             fun add(name: String, bytes: ByteArray) {
@@ -83,6 +89,7 @@ object CsvExport {
             val tables = tables(content, aFriend)
             add("README.txt", readme(content).toByteArray(Charsets.UTF_8))
             for (t in tables) add(t.file, table(t, header).toByteArray(Charsets.UTF_8))
+            if (practiceJson != null) add("practice.json", practiceJson)
         }
         return out.toByteArray()
     }

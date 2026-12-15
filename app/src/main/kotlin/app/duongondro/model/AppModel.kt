@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import app.duongondro.account.AccountManager
 import app.duongondro.account.AccountStatus
 import app.duongondro.push.Push
+import app.duongondro.updates.UpdateChecker
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import app.duongondro.core.AfterMidnight
@@ -48,6 +49,9 @@ class AppModel(
 ) : ViewModel() {
     /** Every server and key operation; none for previews and tests without a database. */
     val accounts: AccountManager? = (store as? SqliteStore)?.let { s -> context?.let { AccountManager(it, s, viewModelScope, onInvitationUsed = { usedInvite() }) } }
+
+    /** Once-a-day update check for sideloaded APK builds (design#39). */
+    val updates: UpdateChecker? = context?.let { UpdateChecker(it) }
 
     private val appContext = context?.applicationContext
 
@@ -135,10 +139,11 @@ class AppModel(
         else Push.retryDeletion(context)
     }
 
-    /** Back in the foreground: sync, if there is an account. */
+    /** Back in the foreground: sync, if there is an account, and check for APK updates (at most once a day). */
     fun resumed() {
         tick()
         if (_loaded.value) viewModelScope.launch { accounts?.syncNow() }
+        updates?.let { u -> viewModelScope.launch { u.checkIfDue() } }
         refreshPush()
     }
 
@@ -349,6 +354,16 @@ class AppModel(
     }
 
     fun updatePreferences(change: (Preferences) -> Preferences) = perform { store.save(change(snapshot.value.preferences)) }
+
+    /** Imports a parsed backup bundle into the local store, then triggers sync if signed in. */
+    suspend fun importBackup(backup: BackupData): ImportResult {
+        finalisePendingNow()
+        return inOrder {
+            val result = store.importBackup(backup)
+            accounts?.scheduleSync()
+            result
+        }
+    }
 
     /** Runs `block` in the write queue, after every write asked for before it (the purge's erase). */
     suspend fun <T> inOrder(block: suspend () -> T): T = withContext(NonCancellable) { ordered.withLock { block() } }

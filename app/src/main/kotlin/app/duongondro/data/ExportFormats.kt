@@ -59,8 +59,8 @@ object ExportFiles {
         return out.toByteArray()
     }
 
-    fun csv(context: Context, content: ExportContent, now: Instant = Instant.now()): ByteArray =
-        CsvExport.zip(content, { context.getString(header(it)) }, now, aFriend = context.getString(R.string.ex_a_friend))
+    fun csv(context: Context, content: ExportContent, now: Instant = Instant.now(), practiceJson: ByteArray? = null): ByteArray =
+        CsvExport.zip(content, { context.getString(header(it)) }, now, aFriend = context.getString(R.string.ex_a_friend), practiceJson = practiceJson)
 
     /** Each CSV column's header in the app's language, as iOS words it. */
     fun header(column: CsvExport.Column): Int = ExportStrings.words.getValue(column.english)

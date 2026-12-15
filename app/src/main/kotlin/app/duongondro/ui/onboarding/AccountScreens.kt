@@ -7,7 +7,9 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -668,18 +670,39 @@ internal fun ColumnScope.PasskeyStep(flow: OnboardingFlow, model: AppModel, acco
     )
 }
 
-/** Keys are made here, silently, and the recovery code shown once (resumed with the same code after an interruption). */
+/**
+ * Keys are made here, silently. If the passkey supports PRF and sealed the user key
+ * (design#33), the recovery-code step is skipped automatically (available later as an
+ * optional extra in Settings). Otherwise the recovery code is shown once.
+ */
 @Composable
 internal fun ColumnScope.RecoveryStep(flow: OnboardingFlow, accounts: AccountManager, finish: () -> Unit) {
     val call = rememberCall()
     val setUp = rememberCall()
     val activity = LocalContext.current
+    var skippingForPrf by remember { mutableStateOf(accounts.hasPendingPrf || accounts.passkeys.value.unlocks) }
     // The work runs in AccountManager's scope under its lock; a rotation only re-asks for the same code.
     // setUpKeys returns the code already on show when it is this account's, and
     // otherwise sets up this account's own keys.
-    val makeKeys = { setUp.run { accounts.setUpKeys() } }
+    val makeKeys = {
+        setUp.run {
+            accounts.setUpKeys()
+            if (accounts.passkeys.value.unlocks) {
+                accounts.signUpFinished()
+                finish()
+            } else {
+                skippingForPrf = false
+            }
+        }
+    }
     LaunchedEffect(Unit) { makeKeys() }
     val code by accounts.shownCode.collectAsState()
+    if (skippingForPrf && !setUp.failed) {
+        Box(Modifier.fillMaxWidth().weight(1f), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator(color = Theme.colors.accent)
+        }
+        return
+    }
     Page(
         stringResource(R.string.recovery_title), plain(stringResource(recoveryDetail(accounts))),
         actions = {

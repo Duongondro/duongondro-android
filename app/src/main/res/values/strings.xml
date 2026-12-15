@@ -427,4 +427,17 @@
     <string name="github_needs_account">Public, needs a GitHub account</string>
     <string name="email_starts_with">Included in the email</string>
     <string name="email_starts_with_footer">You can delete it before sending. No counts or practices are added.</string>
+    <string name="import_header">Import</string>
+    <string name="import_from_backup">Import from backup</string>
+    <string name="import_footer">Restore practices and sessions from a Duongöndro JSON or CSV backup (.zip). Existing data is kept. PDF exports are for reading and printing only.</string>
+    <string name="import_confirm_title">Import backup?</string>
+    <string name="import_confirm_body">Add %1$d new practices and %2$d new sessions from this backup? Existing sessions are kept.</string>
+    <string name="import_action">Import</string>
+    <string name="import_nothing_new">Everything in this backup is already on this phone.</string>
+    <string name="import_done_title">Backup imported</string>
+    <string name="import_done_body">Added %1$d practices and %2$d sessions.</string>
+    <string name="import_failed_title">Import failed</string>
+    <string name="update_available_title">Duongöndro %1$s is available</string>
+    <string name="update_available_detail">Tap to download the new APK.</string>
+    <string name="dismiss">Dismiss</string>
 </resources>

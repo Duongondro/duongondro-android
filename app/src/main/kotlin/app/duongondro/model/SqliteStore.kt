@@ -171,6 +171,84 @@ class SqliteStore(
             savePreferences(db, preferences)
         }
 
+    /**
+     * Merges a parsed backup into the local database in one transaction. Existing
+     * sessions (including deleted tombstones) are never overwritten or duplicated;
+     * new practices, sessions and improved seeds/opening counts are marked dirty so
+     * an online account syncs them cleanly.
+     */
+    override suspend fun importBackup(backup: BackupData): ImportResult = writeFor(null) { db ->
+        val current = read(db)
+        val hadNoPractices = current.practices.isEmpty()
+        val existingPractices = current.practices.associateBy { it.id }
+        val knownPractices = existingPractices.keys.toMutableSet()
+        var practicesAdded = 0
+        var sessionsAdded = 0
+        val nowMs = clock().syncMillis()
+
+        for (p in backup.practices) {
+            val existing = existingPractices[p.id]
+            if (existing == null) {
+                upsert(db, p, edited = true)
+                knownPractices.add(p.id)
+                practicesAdded++
+            } else if (p.openingCount > existing.openingCount) {
+                upsert(db, existing.copy(openingCount = p.openingCount), edited = false)
+            }
+        }
+
+        val knownSessions = db.rawQuery("SELECT id FROM sessions", null).all { it.getString(0) }
+            .mapNotNull { runCatching { UUID.fromString(it) }.getOrNull() }.toMutableSet()
+        for (s in backup.sessions) {
+            if (s.practiceId !in knownPractices || !knownSessions.add(s.id)) continue
+            db.insertOrThrow("sessions", null, ContentValues().apply {
+                put("id", s.id.toString())
+                put("practice_id", s.practiceId)
+                put("amount", s.amount)
+                put("started_at", s.startedAt.toEpochMilli())
+                put("start_exact", s.startExact)
+                put("time_zone", s.zoneId)
+                put("chosen_day", s.chosenDay?.toString())
+                put("logged_at", s.loggedAt.toEpochMilli())
+                put("correction", s.correction.bit)
+                put("dirty", 1)
+                put("updated_at", nowMs)
+            })
+            sessionsAdded++
+        }
+
+        val existingSeeds = current.seeds.associateBy { it.practiceId }
+        for (s in backup.seeds) {
+            if (s.practiceId !in knownPractices) continue
+            val prev = existingSeeds[s.practiceId]
+            val beats = prev == null ||
+                s.lastDay > prev.lastDay ||
+                (s.lastDay == prev.lastDay && s.days > prev.days) ||
+                (s.lastDay == prev.lastDay && s.days == prev.days && (s.longest ?: 0) > (prev.longest ?: 0))
+            if (beats) {
+                db.insertWithOnConflict("streak_seeds", null, ContentValues().apply {
+                    put("practice_id", s.practiceId)
+                    put("days", s.days)
+                    put("longest", s.longest)
+                    put("last_day", s.lastDay.toString())
+                    put("time_zone", s.zoneId)
+                    put("dirty", 1)
+                }, SQLiteDatabase.CONFLICT_REPLACE)
+                db.execSQL("UPDATE practices SET dirty = 1, changed_at = ? WHERE id = ?",
+                    arrayOf<Any>(nextPracticeStamp(db, s.practiceId), s.practiceId))
+            }
+        }
+
+        val importedPrefs = backup.preferences
+        if (hadNoPractices && importedPrefs != null) {
+            savePreferences(db, importedPrefs.copy(onboarded = true))
+        } else if (importedPrefs?.finishedNgondro == true && !current.preferences.finishedNgondro) {
+            savePreferences(db, current.preferences.copy(finishedNgondro = true))
+        }
+
+        ImportResult(practicesAdded, sessionsAdded)
+    }
+
     /** Deletes every row, then VACUUM rewrites the file so deleted rows do not linger in free pages. */
     override suspend fun eraseAll() {
         write { db ->

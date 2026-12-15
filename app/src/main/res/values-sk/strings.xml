@@ -426,4 +426,17 @@
     <string name="github_needs_account">Verejné, vyžaduje účet na GitHube</string>
     <string name="email_starts_with">Zahrnuté v e-maile</string>
     <string name="email_starts_with_footer">Pred odoslaním to môžeš zmazať. Počty ani cvičenia sa nepridávajú.</string>
+    <string name="import_header">Import</string>
+    <string name="import_from_backup">Importovať zo zálohy</string>
+    <string name="import_footer">Obnov cvičenia a sedenia zo zálohy Duongöndro vo formáte JSON alebo CSV (.zip). Existujúce údaje zostanú zachované. Export PDF slúži iba na čítanie a tlač.</string>
+    <string name="import_confirm_title">Importovať zálohu?</string>
+    <string name="import_confirm_body">Pridať %1$d nových cvičení a %2$d nových sedení z tejto zálohy? Existujúce sedenia zostanú zachované.</string>
+    <string name="import_action">Importovať</string>
+    <string name="import_nothing_new">Všetko z tejto zálohy je už v tomto telefóne.</string>
+    <string name="import_done_title">Záloha importovaná</string>
+    <string name="import_done_body">Pridaných %1$d cvičení a %2$d sedení.</string>
+    <string name="import_failed_title">Import zlyhal</string>
+    <string name="update_available_title">Duongöndro %1$s je k dispozícii</string>
+    <string name="update_available_detail">Ťuknutím stiahneš nový súbor APK.</string>
+    <string name="dismiss">Zavrieť</string>
 </resources>

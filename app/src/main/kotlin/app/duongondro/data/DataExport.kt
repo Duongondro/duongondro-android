@@ -116,6 +116,7 @@ object DataExport {
         val id: String, val name: String, val secondName: String?, val group: String, val custom: Boolean,
         val target: Int?, val streakOnly: Boolean, val malaSize: Int?, val archived: Boolean,
         val openingCount: Int, val lifetime: Int, val round: Int?, val countInRound: Int?,
+        val sortOrder: Int? = null,
     )
 
     @Serializable
@@ -142,7 +143,7 @@ object DataExport {
                 val r = t.rounds(s.sessions)
                 PracticeOut(t.id, t.practice.name, t.practice.secondName, t.practice.group.name.replaceFirstChar { it.lowercase() },
                     t.practice.isCustom, t.practice.target, t.streakOnly, t.practice.malaSize, t.archived,
-                    t.openingCount, t.lifetime(s.sessions), r?.round, r?.inRound)
+                    t.openingCount, t.lifetime(s.sessions), r?.round, r?.inRound, t.sortOrder)
             },
             sessions = s.sessions.map { x ->
                 SessionOut(x.id.toString(), x.practiceId, x.amount, x.startedAt.iso(), x.startExact, x.zoneId,

@@ -1,5 +1,7 @@
 package app.duongondro.ui.settings
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -24,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,7 +35,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.foundation.text.KeyboardOptions
 import app.duongondro.R
+import app.duongondro.data.DataImport
 import app.duongondro.model.AppModel
+import app.duongondro.model.ImportResult
 import app.duongondro.ui.CardSection
 import app.duongondro.ui.FilledAction
 import app.duongondro.ui.card
@@ -41,6 +46,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.text.font.FontWeight
 import app.duongondro.ui.theme.Space
 import app.duongondro.ui.theme.Theme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * Settings › Your data: a full export and a full purge, both self-service
@@ -50,8 +58,36 @@ import app.duongondro.ui.theme.Theme
  */
 @Composable
 fun YourDataScreen(model: AppModel, openDelete: () -> Unit, back: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val withAccount = hasAccount(model)
     val exports = rememberExportController(model)
+    var importing by remember { mutableStateOf(false) }
+    var pendingImport by remember { mutableStateOf<DataImport.Preview?>(null) }
+    var importResult by remember { mutableStateOf<ImportResult?>(null) }
+    var importError by remember { mutableStateOf<String?>(null) }
+
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        importing = true
+        scope.launch {
+            try {
+                val bytes = withContext(Dispatchers.IO) {
+                    context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        ?: throw IllegalStateException("Could not open the selected file.")
+                }
+                val parsed = withContext(Dispatchers.Default) { DataImport.parse(bytes) }
+                val known = model.accounts?.knownSessionIds().orEmpty()
+                pendingImport = DataImport.preview(parsed, model.snapshot.value, known)
+            } catch (e: Exception) {
+                importError = e.message ?: e.toString()
+            } finally {
+                importing = false
+            }
+        }
+    }
+
+    val busy = exports.working || importing
     Box {
         Page(stringResource(R.string.section_your_data), back) {
             CardSection(header = stringResource(R.string.ex_export), footer = stringResource(R.string.ex_footer)) {
@@ -61,8 +97,20 @@ fun YourDataScreen(model: AppModel, openDelete: () -> Unit, back: () -> Unit) {
                 Text(stringResource(R.string.ex_server_missing), style = Theme.type.footnote, color = Theme.colors.destructive,
                     modifier = Modifier.padding(horizontal = Space.l))
             }
+            CardSection(header = stringResource(R.string.import_header), footer = stringResource(R.string.import_footer)) {
+                Text(
+                    stringResource(R.string.import_from_backup),
+                    style = Theme.type.body,
+                    color = if (!busy) Theme.colors.accent else Theme.colors.muted,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = Size.minTap)
+                        .clickable(enabled = !busy, role = Role.Button) {
+                            picker.launch(arrayOf("application/zip", "application/json", "application/octet-stream", "*/*"))
+                        }
+                        .padding(horizontal = Space.l, vertical = Space.m),
+                )
+            }
             CardSection(footer = stringResource(if (withAccount) R.string.delete_footer_account else R.string.delete_footer)) {
-                Row(Modifier.fillMaxWidth().heightIn(min = Size.minTap).clickable(enabled = !exports.working, onClick = openDelete)
+                Row(Modifier.fillMaxWidth().heightIn(min = Size.minTap).clickable(enabled = !busy, onClick = openDelete)
                     .padding(horizontal = Space.l, vertical = Space.s),
                     horizontalArrangement = Arrangement.spacedBy(Space.s), verticalAlignment = Alignment.CenterVertically) {
                     Icon(Icons.Filled.Delete, contentDescription = null, tint = Theme.colors.destructive)
@@ -72,8 +120,51 @@ fun YourDataScreen(model: AppModel, openDelete: () -> Unit, back: () -> Unit) {
                 }
             }
         }
-        ExportProgress(exports)
+        if (busy) CircularProgressIndicator(Modifier.align(Alignment.Center), color = Theme.colors.accent)
     }
+    pendingImport?.let { preview ->
+        AlertDialog(
+            onDismissRequest = { pendingImport = null },
+            title = { Text(stringResource(R.string.import_confirm_title)) },
+            text = {
+                Text(
+                    if (preview.hasNewData) stringResource(R.string.import_confirm_body, preview.newPractices, preview.newSessions)
+                    else stringResource(R.string.import_nothing_new),
+                )
+            },
+            confirmButton = {
+                if (preview.hasNewData) {
+                    TextButton(onClick = {
+                        pendingImport = null
+                        importing = true
+                        scope.launch {
+                            try {
+                                importResult = model.importBackup(preview.data)
+                            } catch (e: Exception) {
+                                importError = e.message ?: e.toString()
+                            } finally {
+                                importing = false
+                            }
+                        }
+                    }) { Text(stringResource(R.string.import_action)) }
+                } else {
+                    TextButton(onClick = { pendingImport = null }) { Text(stringResource(R.string.ok)) }
+                }
+            },
+            dismissButton = if (preview.hasNewData) {
+                { TextButton(onClick = { pendingImport = null }) { Text(stringResource(R.string.cancel)) } }
+            } else null,
+        )
+    }
+    importResult?.let { r ->
+        AlertDialog(
+            onDismissRequest = { importResult = null },
+            title = { Text(stringResource(R.string.import_done_title)) },
+            text = { Text(stringResource(R.string.import_done_body, r.practicesAdded, r.sessionsAdded)) },
+            confirmButton = { TextButton(onClick = { importResult = null }) { Text(stringResource(R.string.ok)) } },
+        )
+    }
+    importError?.let { ErrorDialog(stringResource(R.string.import_failed_title), it) { importError = null } }
     exports.problem?.let { ErrorDialog(stringResource(R.string.ex_export_failed), it) { exports.problem = null } }
 }
 
