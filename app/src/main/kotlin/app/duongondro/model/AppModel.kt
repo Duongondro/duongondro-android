@@ -240,7 +240,7 @@ class AppModel(
         _pending.value = null
         perform {
             val session = store.finalise(p.sessionId) ?: return@perform
-            AfterMidnight.check(session)?.let { _afterMidnight.value = AfterMidnightPrompt(session, it) }
+            settle(session)?.let { _afterMidnight.value = it }
             accounts?.scheduleSync()
         }
     }
@@ -258,10 +258,9 @@ class AppModel(
      */
     private suspend fun resumeWindows() {
         val finalised = store.finaliseDue(clock())
-        // One sheet at a time: the latest finalised session that asks for one.
-        finalised.sortedByDescending { it.loggedAt }
-            .firstNotNullOfOrNull { s -> AfterMidnight.check(s)?.let { AfterMidnightPrompt(s, it) } }
-            ?.let { _afterMidnight.value = it }
+        // Oldest first, so the night rule's chain sees each one before the next;
+        // one sheet at a time: the latest that asks for one.
+        finalised.sortedBy { it.loggedAt }.mapNotNull { settle(it) }.lastOrNull()?.let { _afterMidnight.value = it }
         val snap = snapshot.value
         val open = snap.pending.entries.mapNotNull { (id, until) -> snap.sessions.firstOrNull { it.id == id }?.let { it to until } }
         // At most one window: any older one closes now.
@@ -279,6 +278,22 @@ class AppModel(
         closeJob?.cancel()
         _pending.value = null
         _afterMidnight.value = null
+    }
+
+    /**
+     * The night rule for a session just finalised ([AfterMidnight.settle]): its day
+     * is stored when it is not its start's own date, and the sheet to show, if any,
+     * is returned. The sheet names the day it counts for and offers the other one.
+     */
+    private suspend fun settle(session: Session): AfterMidnightPrompt? {
+        val earlier = snapshot.value.withoutPending().sessions.filter { it.id != session.id }
+        val settled = AfterMidnight.settle(session, earlier)
+        val chosen = settled.day.takeIf { it != civilDate(session.startedAt, session.zone) }
+        val stored = if (chosen != session.chosenDay) {
+            store.choose(chosen, session.id)
+            session.copy(chosenDay = chosen)
+        } else session
+        return settled.sheet?.let { AfterMidnightPrompt(stored, it) }
     }
 
     fun choose(day: LocalDate, prompt: AfterMidnightPrompt) {

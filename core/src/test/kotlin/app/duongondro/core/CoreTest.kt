@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Duration
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneId
 
 class CoreTest {
@@ -14,20 +15,20 @@ class CoreTest {
     private fun t(s: String) = Instant.parse(s)
     private fun builtIn(id: String) = Catalogue.builtIn.first { it.id == id }
 
-    @Test fun catalogueGates() {
-        val beginner = Catalogue.available(finishedNgondro = false, finishedShortRefuge = false).map { it.id }
+    @Test fun onlyThe8thKarmapaWaitsForNgondro() {
+        val beginner = Catalogue.available(finishedNgondro = false).map { it.id }
         assertTrue("short-refuge" in beginner)
-        assertFalse("dorje-sempa" in beginner)
-        assertFalse("8th-karmapa" in beginner)
+        assertTrue("ngöndro is open to everyone", listOf("refuge", "dorje-sempa", "mandala", "guru-yoga").all { it in beginner })
         assertTrue("16th-karmapa" in beginner)
-        val inNgondro = Catalogue.available(finishedNgondro = false, finishedShortRefuge = true).map { it.id }
-        assertTrue("mandala" in inNgondro)
-        assertFalse("8th-karmapa" in inNgondro)
-        assertTrue("short refuge stays open", "short-refuge" in inNgondro)
-        val done = Catalogue.available(finishedNgondro = true, finishedShortRefuge = true).map { it.id }
-        assertTrue("8th-karmapa" in done)
-        assertTrue("repeat rounds stay available", "dorje-sempa" in done)
-        assertTrue("short-refuge" in done)
+        assertFalse("8th-karmapa" in beginner)
+        val done = Catalogue.available(finishedNgondro = true).map { it.id }
+        assertEquals(Catalogue.builtIn.map { it.id }, done)
+    }
+
+    /** duongondro-android#25: a phone signed in to an account skips the question; what it tracks counts. */
+    @Test fun tracking8thKarmapaCountsAsFinishedNgondro() {
+        assertTrue("8th-karmapa" in Catalogue.available(false, listOf("8th-karmapa")).map { it.id })
+        assertFalse("a ngöndro part does not", "8th-karmapa" in Catalogue.available(false, listOf("guru-yoga")).map { it.id })
     }
 
     @Test fun karmapaMeditationsStartStreakOnly() {
@@ -103,22 +104,61 @@ class CoreTest {
         assertEquals("2026-10-04", s.day.toString())
     }
 
-    @Test fun afterMidnightOffersTheOtherDay() {
-        var s = Session(practiceId = "dorje-sempa", amount = 108, startedAt = t("2026-10-04T21:30:00Z"),
-            startExact = false, zoneId = ams, loggedAt = t("2026-10-04T22:30:00Z"))
-        val sheet = AfterMidnight.check(s)!!
-        assertEquals("2026-10-04", sheet.countedFor.toString())
-        assertEquals("2026-10-05", sheet.alternative.toString())
-        s = s.copy(chosenDay = sheet.alternative)
-        assertEquals("2026-10-05", s.day.toString())
-        assertEquals("the switch goes both ways", "2026-10-04", AfterMidnight.check(s)!!.alternative.toString())
+    /** A session logged at [logged] (Amsterdam, CEST in October: UTC+2) with the default one-hour estimate. */
+    private fun loggedAt(logged: String, practice: String = "dorje-sempa"): Session {
+        val at = java.time.LocalDateTime.parse(logged).atZone(ZoneId.of(ams)).toInstant()
+        return Session(practiceId = practice, amount = 108, startedAt = at.minus(Duration.ofHours(1)),
+            startExact = false, zoneId = ams, loggedAt = at)
     }
 
-    @Test fun noSheetForExactStartsOrSameDay() {
-        assertNull(AfterMidnight.check(Session(practiceId = "x", amount = 1, startedAt = t("2026-10-04T21:30:00Z"),
-            startExact = true, zoneId = ams, loggedAt = t("2026-10-04T22:30:00Z"))))
-        assertNull(AfterMidnight.check(Session(practiceId = "x", amount = 1, startedAt = t("2026-10-04T10:00:00Z"),
-            startExact = false, zoneId = ams, loggedAt = t("2026-10-04T11:00:00Z"))))
+    private fun settle(s: Session, vararg earlier: Session) = AfterMidnight.settle(s, earlier.toList())
+
+    @Test fun beforeTwoCountsForTheDayBeforeAndAsks() {
+        // 01:30: the estimated start (00:30) is already the new date, which used to count for it silently.
+        val r = settle(loggedAt("2026-10-05T01:30"))
+        assertEquals("2026-10-04", r.day.toString())
+        assertEquals("2026-10-04", r.sheet!!.countedFor.toString())
+        assertEquals("2026-10-05", r.sheet?.alternative.toString())
+        // 00:20, started before midnight: the same.
+        assertEquals("2026-10-04", settle(loggedAt("2026-10-05T00:20")).sheet!!.countedFor.toString())
+    }
+
+    @Test fun laterSessionsOfTheNightFollowTheAnswer() {
+        val first = loggedAt("2026-10-05T00:40")
+        val kept = settle(loggedAt("2026-10-05T01:50", "mandala"), first.copy(chosenDay = LocalDate.parse("2026-10-04")))
+        assertEquals("2026-10-04", kept.day.toString())
+        assertNull("asked once a night", kept.sheet)
+        val moved = settle(loggedAt("2026-10-05T01:50", "mandala"), first.copy(chosenDay = LocalDate.parse("2026-10-05")))
+        assertEquals("2026-10-05", moved.day.toString())
+        assertNull(moved.sheet)
+    }
+
+    @Test fun theNightRunsOnWithinFortyMinutes() {
+        val night = loggedAt("2026-10-05T01:45").copy(chosenDay = LocalDate.parse("2026-10-04"))
+        val late = loggedAt("2026-10-05T02:20")
+        assertEquals("2026-10-04", settle(late, night).day.toString())
+        assertNull(settle(late, night).sheet)
+        // And so on down the chain.
+        val later = loggedAt("2026-10-05T02:55")
+        assertEquals("2026-10-04", settle(later, night, late.copy(chosenDay = LocalDate.parse("2026-10-04"))).day.toString())
+        // A gap of 40 minutes or more ends the night.
+        assertEquals("2026-10-05", settle(loggedAt("2026-10-05T02:25"), night.copy(loggedAt = t("2026-10-04T23:45:00Z"))).day.toString())
+        // A night that was moved to the logging day does not run on into the day before.
+        assertEquals("2026-10-05", settle(late, night.copy(chosenDay = LocalDate.parse("2026-10-05"))).day.toString())
+    }
+
+    @Test fun daytimeSessionsCountForTheirStart() {
+        val r = settle(loggedAt("2026-10-05T10:00"))
+        assertEquals("2026-10-05", r.day.toString())
+        assertNull(r.sheet)
+        // Logged 02:30, an hour after the last session: a new day.
+        assertEquals("2026-10-05", settle(loggedAt("2026-10-05T02:30"), loggedAt("2026-10-05T01:30").copy(chosenDay = LocalDate.parse("2026-10-04"))).day.toString())
+    }
+
+    @Test fun exactStartsAndCorrectionsKeepTheirDay() {
+        val exact = Session(practiceId = "x", amount = 1, startedAt = t("2026-10-04T23:10:00Z"), startExact = true, zoneId = ams, loggedAt = t("2026-10-04T23:40:00Z"))
+        assertEquals("2026-10-05", settle(exact).day.toString())
+        assertNull(settle(exact).sheet)
     }
 
     @Test fun lifetimeAndRoundsIncludeOpeningCount() {
