@@ -459,7 +459,7 @@
     <string name="cover_bundle_title">Pack de couvertures</string>
     <string name="cover_bundle_imported">%1$d photos de couverture importées.</string>
     <string name="cover_bundle_empty">Aucune image correspondante trouvée dans ce ZIP. Nomme les fichiers selon l’identifiant de pratique (ex. refuge.jpg, dorje-sempa.png).</string>
-    <string name="reorder">Réorganiser</string>
+    <string name="edit">Modifier</string>
     <string name="move_up">Monter</string>
     <string name="move_down">Descendre</string>
 </resources>

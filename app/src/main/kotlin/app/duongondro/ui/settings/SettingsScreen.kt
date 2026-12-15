@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.AlertDialog
@@ -220,32 +221,36 @@ fun SettingsScreen(
     }
 }
 
-/** The practices, reorderable, with the archived ones behind a row. */
+/** The practices, with standard Edit mode for reordering and hiding (archiving). */
 @Composable
 fun PracticeListScreen(model: AppModel, openPractice: (String) -> Unit, openArchived: () -> Unit, back: () -> Unit) {
     val snapshot by model.snapshot.collectAsStateWithLifecycle()
     val active = snapshot.activePractices
     val archivedIds = snapshot.practices.filter { it.archived }.map { it.id }
-    var reordering by rememberSaveable { mutableStateOf(false) }
-    if (active.size <= 1 && reordering) reordering = false
-    Page(stringResource(R.string.your_practices), back) {
-        if (active.size > 1) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { reordering = !reordering }) {
+    var editing by rememberSaveable { mutableStateOf(false) }
+    if (active.isEmpty() && editing) editing = false
+    Page(
+        title = stringResource(R.string.your_practices),
+        back = back,
+        trailing = if (active.isNotEmpty()) {
+            {
+                TextButton(onClick = { editing = !editing }) {
                     Text(
-                        stringResource(if (reordering) R.string.done else R.string.reorder),
+                        stringResource(if (editing) R.string.done else R.string.edit),
                         color = Theme.colors.accent,
                     )
                 }
             }
-        }
+        } else null,
+    ) {
         CardSection {
             val archived = archivedIds.size
             active.forEachIndexed { i, p ->
                 if (i > 0) RowDivider()
-                if (reordering) {
-                    ReorderPracticeRow(
+                if (editing) {
+                    EditPracticeRow(
                         p = p,
+                        showReorder = active.size > 1,
                         canMoveUp = i > 0,
                         canMoveDown = i < active.lastIndex,
                         onMoveUp = {
@@ -258,12 +263,13 @@ fun PracticeListScreen(model: AppModel, openPractice: (String) -> Unit, openArch
                             ids[i] = ids[i + 1].also { ids[i + 1] = ids[i] }
                             model.reorder(ids + archivedIds)
                         },
+                        onArchive = { model.save(p.copy(archived = true)) },
                     )
                 } else {
                     PracticeRow(p, openPractice)
                 }
             }
-            if (archived > 0 && !reordering) {
+            if (archived > 0 && !editing) {
                 if (active.isNotEmpty()) RowDivider()
                 ListRow(stringResource(R.string.archived_n, archived), chevron = true, onClick = openArchived)
             }
@@ -272,31 +278,42 @@ fun PracticeListScreen(model: AppModel, openPractice: (String) -> Unit, openArch
 }
 
 @Composable
-private fun ReorderPracticeRow(
+private fun EditPracticeRow(
     p: TrackedPractice,
+    showReorder: Boolean,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
+    onArchive: () -> Unit,
 ) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = Size.minTap).padding(start = Space.l, end = Space.xs, top = Space.xs, bottom = Space.xs),
+        Modifier.fillMaxWidth().heightIn(min = Size.minTap).padding(start = Space.xs, end = Space.xs, top = Space.xs, bottom = Space.xs),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PracticeName(p.practice, modifier = Modifier.weight(1f))
-        IconButton(onClick = onMoveUp, enabled = canMoveUp) {
+        IconButton(onClick = onArchive) {
             Icon(
-                Icons.Filled.KeyboardArrowUp,
-                contentDescription = stringResource(R.string.move_up),
-                tint = if (canMoveUp) Theme.colors.ink else Theme.colors.muted.copy(alpha = 0.35f),
+                Icons.Filled.Close,
+                contentDescription = stringResource(R.string.archive),
+                tint = Theme.colors.destructive,
             )
         }
-        IconButton(onClick = onMoveDown, enabled = canMoveDown) {
-            Icon(
-                Icons.Filled.KeyboardArrowDown,
-                contentDescription = stringResource(R.string.move_down),
-                tint = if (canMoveDown) Theme.colors.ink else Theme.colors.muted.copy(alpha = 0.35f),
-            )
+        PracticeName(p.practice, modifier = Modifier.weight(1f))
+        if (showReorder) {
+            IconButton(onClick = onMoveUp, enabled = canMoveUp) {
+                Icon(
+                    Icons.Filled.KeyboardArrowUp,
+                    contentDescription = stringResource(R.string.move_up),
+                    tint = if (canMoveUp) Theme.colors.ink else Theme.colors.muted.copy(alpha = 0.35f),
+                )
+            }
+            IconButton(onClick = onMoveDown, enabled = canMoveDown) {
+                Icon(
+                    Icons.Filled.KeyboardArrowDown,
+                    contentDescription = stringResource(R.string.move_down),
+                    tint = if (canMoveDown) Theme.colors.ink else Theme.colors.muted.copy(alpha = 0.35f),
+                )
+            }
         }
     }
 }
@@ -310,23 +327,23 @@ private fun PracticeRow(p: TrackedPractice, open: (String) -> Unit) {
     }
 }
 
-/** A title bar with a back arrow and the title centred. */
+/** A title bar with a back arrow, centred title, and optional trailing action (e.g. Edit/Done). */
 @Composable
-fun TopBar(title: String, back: () -> Unit) {
+fun TopBar(title: String, back: () -> Unit, trailing: (@Composable () -> Unit)? = null) {
     Row(Modifier.fillMaxWidth().padding(horizontal = Space.xs, vertical = Space.xs), verticalAlignment = Alignment.CenterVertically) {
         IconButton(onClick = back) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = Theme.colors.ink)
         }
         Text(title, Modifier.weight(1f), style = Theme.type.button, color = Theme.colors.ink, textAlign = TextAlign.Center, maxLines = 1)
-        Spacer(Modifier.size(Size.minTap))
+        if (trailing != null) trailing() else Spacer(Modifier.size(Size.minTap))
     }
 }
 
 /** A scrolling page on the warm ground under a title bar with a back arrow. */
 @Composable
-fun Page(title: String, back: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+fun Page(title: String, back: () -> Unit, trailing: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.fillMaxSize().background(Theme.colors.ground)) {
-        TopBar(title, back)
+        TopBar(title, back, trailing)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = Space.xl).padding(top = Space.s, bottom = Space.xxl),
             verticalArrangement = Arrangement.spacedBy(Space.l),
