@@ -444,4 +444,15 @@
     <string name="update_available_title">Duongöndro %1$s est disponible</string>
     <string name="update_available_detail">Touche pour télécharger le nouvel APK.</string>
     <string name="dismiss">Fermer</string>
+    <string name="update_ask_title">Vérifier les mises à jour ?</string>
+    <string name="update_ask_detail">Duongöndro peut vérifier une fois par jour sur GitHub si un nouvel APK est disponible. Cela envoie une requête réseau à GitHub. Tu peux changer cela dans les Réglages.</string>
+    <string name="update_ask_yes">Vérifier les mises à jour</string>
+    <string name="check_for_updates">Vérifier les mises à jour</string>
+    <string name="check_for_updates_detail">Vérifie une fois par jour sur GitHub si un nouvel APK est disponible (envoie une requête réseau).</string>
+    <string name="public_streaks_ask_title">Tes séries sont privées</string>
+    <string name="public_streaks_ask_detail">Chaque série commence en privé. Choisis celles que tes amis peuvent voir — uniquement les jours pratiqués dans l’app, jamais les nombres ni les totaux.</string>
+    <string name="public_streaks_choose">Choisir les séries à partager</string>
+    <string name="public_streaks_row">Tes séries publiques</string>
+    <string name="public_streaks_none">Aucune partagée</string>
+    <string name="public_streaks_count">%1$d sur %2$d</string>
 </resources>

@@ -139,6 +139,22 @@ fun SettingsScreen(
                 Modifier.padding(horizontal = Space.l, vertical = Space.s)) { v ->
                 model.updatePreferences { it.copy(discreetNotifications = v) }
             }
+            if (BuildConfig.SIDELOAD_APK) {
+                model.updates?.let { updates ->
+                    val scope = rememberCoroutineScope()
+                    val optedIn by updates.optedIn.collectAsStateWithLifecycle()
+                    RowDivider()
+                    SwitchRow(
+                        stringResource(R.string.check_for_updates),
+                        stringResource(R.string.check_for_updates_detail),
+                        optedIn,
+                        Modifier.padding(horizontal = Space.l, vertical = Space.s),
+                    ) { on ->
+                        updates.setOptedIn(on)
+                        if (on) scope.launch { updates.checkIfDue() }
+                    }
+                }
+            }
         }
 
         model.accounts?.let { AccountSection(it, openSignIn, openNewAccount, openRecoveryCode, openInvite, openPasskeys) }

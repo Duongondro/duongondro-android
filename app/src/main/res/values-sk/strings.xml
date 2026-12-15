@@ -439,4 +439,15 @@
     <string name="update_available_title">Duongöndro %1$s je k dispozícii</string>
     <string name="update_available_detail">Ťuknutím stiahneš nový súbor APK.</string>
     <string name="dismiss">Zavrieť</string>
+    <string name="update_ask_title">Kontrolovať aktualizácie?</string>
+    <string name="update_ask_detail">Duongöndro môže raz denne skontrolovať na GitHube nové vydania APK. Vyžaduje to sieťovú požiadavku na GitHub. Kedykoľvek to môžeš zmeniť v Nastaveniach.</string>
+    <string name="update_ask_yes">Kontrolovať aktualizácie</string>
+    <string name="check_for_updates">Kontrolovať aktualizácie</string>
+    <string name="check_for_updates_detail">Raz denne skontroluje na GitHube nové vydania APK (odosiela sieťovú požiadavku).</string>
+    <string name="public_streaks_ask_title">Tvoje série sú súkromné</string>
+    <string name="public_streaks_ask_detail">Každá séria je predvolene súkromná. Vyber, ktoré môžu priatelia vidieť — iba dni praxe v aplikácii, nikdy počty ani súčty.</string>
+    <string name="public_streaks_choose">Vybrať série na zdieľanie</string>
+    <string name="public_streaks_row">Tvoje verejné série</string>
+    <string name="public_streaks_none">Žiadne zdieľané</string>
+    <string name="public_streaks_count">%1$d z %2$d</string>
 </resources>

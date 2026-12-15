@@ -440,4 +440,15 @@
     <string name="update_available_title">Duongöndro %1$s is available</string>
     <string name="update_available_detail">Tap to download the new APK.</string>
     <string name="dismiss">Dismiss</string>
+    <string name="update_ask_title">Check for updates?</string>
+    <string name="update_ask_detail">Duongöndro can check GitHub once a day for new APK releases. This sends a network request to GitHub. You can change this anytime in Settings.</string>
+    <string name="update_ask_yes">Check for updates</string>
+    <string name="check_for_updates">Check for updates</string>
+    <string name="check_for_updates_detail">Check GitHub once a day for new APK releases (makes a network request).</string>
+    <string name="public_streaks_ask_title">Your streaks are private</string>
+    <string name="public_streaks_ask_detail">Every streak starts private. Choose which ones friends can see — only days practised in the app, never counts or totals.</string>
+    <string name="public_streaks_choose">Choose streaks to share</string>
+    <string name="public_streaks_row">Your public streaks</string>
+    <string name="public_streaks_none">None shared</string>
+    <string name="public_streaks_count">%1$d of %2$d</string>
 </resources>

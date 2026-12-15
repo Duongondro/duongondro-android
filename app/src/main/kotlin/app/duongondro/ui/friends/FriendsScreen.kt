@@ -1,6 +1,14 @@
 package app.duongondro.ui.friends
 
+import android.content.Context
 import android.icu.text.DateFormat
+import androidx.core.content.edit
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.ui.draw.clip
+import app.duongondro.ui.FilledAction
+import app.duongondro.ui.theme.Radius
 import android.icu.text.RelativeDateTimeFormatter
 import android.icu.util.ULocale
 import androidx.compose.foundation.background
@@ -152,12 +160,20 @@ private fun NoAccount(status: AccountStatus, openNewAccount: () -> Unit, openSig
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Friends(model: AppModel, accounts: AccountManager, openFriend: (UUID) -> Unit) {
+    val snapshot by model.snapshot.collectAsStateWithLifecycle()
     val friends by accounts.friends.collectAsStateWithLifecycle()
     val now by model.now.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
     var pasting by rememberSaveable { mutableStateOf(false) }
+    var managingPublic by rememberSaveable { mutableStateOf(false) }
     var pokeFailed by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
+    val friendsPrefs = remember(context) { context.applicationContext.getSharedPreferences("friends_prefs", Context.MODE_PRIVATE) }
+    var publicAskDismissed by remember { mutableStateOf(friendsPrefs.getBoolean("public_streaks_ask_dismissed", false)) }
+    fun dismissPublicAsk() {
+        friendsPrefs.edit { putBoolean("public_streaks_ask_dismissed", true) }
+        publicAskDismissed = true
+    }
     // Asked here, on a visit with a friend to be nagged by (design: Onboarding ›
     // the notification permission), not at sign-up.
     var offerPush by remember { mutableStateOf(Push.offersCard(context)) }
@@ -170,6 +186,8 @@ private fun Friends(model: AppModel, accounts: AccountManager, openFriend: (UUID
     }
     val news = FriendsBoard.news(friends.friends, now)
     val leaders = FriendsBoard.leaders(friends.friends, now)
+    val activePractices = snapshot.activePractices
+    val sharedCount = activePractices.count { it.id in snapshot.publicPractices }
     PullToRefreshBox(isRefreshing = friends.loading && friends.loaded, onRefresh = { scope.launch { accounts.refreshFriends() } },
         modifier = Modifier.fillMaxSize()) {
         Column(
@@ -182,6 +200,15 @@ private fun Friends(model: AppModel, accounts: AccountManager, openFriend: (UUID
                     Push.dismissCard(context)
                     offerPush = false
                 }
+            }
+            if (friends.friends.isNotEmpty() && activePractices.isNotEmpty() && sharedCount == 0 && !publicAskDismissed) {
+                PublicStreaksAskCard(
+                    onChoose = {
+                        dismissPublicAsk()
+                        managingPublic = true
+                    },
+                    onDismiss = { dismissPublicAsk() },
+                )
             }
             if (news.isNotEmpty()) {
                 CardSection(stringResource(R.string.today)) {
@@ -216,6 +243,17 @@ private fun Friends(model: AppModel, accounts: AccountManager, openFriend: (UUID
                     }
                 }
             }
+            if (activePractices.isNotEmpty()) {
+                CardSection {
+                    ListRow(
+                        stringResource(R.string.public_streaks_row),
+                        detail = if (sharedCount == 0) stringResource(R.string.public_streaks_none)
+                        else stringResource(R.string.public_streaks_count, sharedCount, activePractices.size),
+                        chevron = true,
+                        onClick = { managingPublic = true },
+                    )
+                }
+            }
             if (friends.failed || pokeFailed) {
                 Text(stringResource(R.string.account_error), style = Theme.type.footnote, color = Theme.colors.destructive,
                     modifier = Modifier.padding(horizontal = Space.l))
@@ -224,6 +262,9 @@ private fun Friends(model: AppModel, accounts: AccountManager, openFriend: (UUID
             // Room for the Invite button over the end of the list.
             Spacer(Modifier.height(Size.button + Space.l))
         }
+    }
+    if (managingPublic) {
+        PublicStreaksDialog(model, accounts) { managingPublic = false }
     }
     if (pasting) PasteInviteDialog(onDismiss = { pasting = false }) { code ->
         pasting = false
@@ -351,6 +392,75 @@ private fun PasteInviteDialog(onDismiss: () -> Unit, accept: (String) -> Unit) {
         },
         confirmButton = { TextButton(enabled = code != null, onClick = { code?.let(accept) }) { Text(stringResource(R.string.continue_)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+    )
+}
+
+/** One-time explainer when the user has friends but no public streaks enabled yet (design#36). */
+@Composable
+private fun PublicStreaksAskCard(onChoose: () -> Unit, onDismiss: () -> Unit) {
+    val shape = RoundedCornerShape(Radius.card)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(Theme.colors.card, shape)
+            .padding(horizontal = Space.l, vertical = Space.m),
+        verticalArrangement = Arrangement.spacedBy(Space.s),
+    ) {
+        Text(stringResource(R.string.public_streaks_ask_title), style = Theme.type.body.copy(fontWeight = FontWeight.SemiBold), color = Theme.colors.ink)
+        Text(stringResource(R.string.public_streaks_ask_detail), style = Theme.type.footnote, color = Theme.colors.muted)
+        FilledAction(stringResource(R.string.public_streaks_choose), onClick = onChoose)
+        TextAction(stringResource(R.string.not_now), onClick = onDismiss)
+    }
+}
+
+/** Per-practice switches for which streaks friends can see, reachable directly from Friends (design#36). */
+@Composable
+private fun PublicStreaksDialog(model: AppModel, accounts: AccountManager, onDismiss: () -> Unit) {
+    val snapshot by model.snapshot.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var failed by remember { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.public_streaks_row)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Space.s)) {
+                Text(stringResource(R.string.friends_see_streak_footer), style = Theme.type.footnote, color = Theme.colors.muted)
+                snapshot.activePractices.forEach { p ->
+                    val isPublic = p.id in snapshot.publicPractices
+                    var shown by remember(p.id, isPublic) { mutableStateOf(isPublic) }
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = Size.minTap),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(p.practice.shownName(), Modifier.weight(1f).padding(end = Space.m), style = Theme.type.body, color = Theme.colors.ink)
+                        Switch(
+                            checked = shown,
+                            onCheckedChange = { on ->
+                                shown = on
+                                failed = false
+                                scope.launch {
+                                    try {
+                                        accounts.setPublic(p.id, on)
+                                    } catch (e: CancellationException) {
+                                        throw e
+                                    } catch (_: Exception) {
+                                        shown = !on
+                                        failed = true
+                                    }
+                                }
+                            },
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Theme.colors.onAccent,
+                                checkedTrackColor = Theme.colors.accent,
+                            ),
+                        )
+                    }
+                }
+                if (failed) {
+                    Text(stringResource(R.string.account_error), style = Theme.type.footnote, color = Theme.colors.destructive)
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.done)) } },
     )
 }
 

@@ -27,6 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +46,8 @@ import app.duongondro.core.civilDate
 import app.duongondro.model.AppModel
 import app.duongondro.model.Snapshot
 import app.duongondro.ui.Bar
+import app.duongondro.ui.FilledAction
+import app.duongondro.ui.TextAction
 import app.duongondro.ui.capitalisedFirst
 import app.duongondro.ui.grouped
 import app.duongondro.ui.shownName
@@ -53,6 +56,7 @@ import app.duongondro.ui.theme.Size
 import app.duongondro.ui.theme.Space
 import app.duongondro.ui.theme.Theme
 import app.duongondro.updates.UpdateChecker
+import kotlinx.coroutines.launch
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -65,8 +69,10 @@ import java.util.Locale
 @Composable
 fun TodayScreen(model: AppModel, open: (String) -> Unit) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     val snapshot by model.snapshot.collectAsStateWithLifecycle()
     val now by model.now.collectAsStateWithLifecycle()
+    val shouldAskUpdates = model.updates?.shouldAsk?.collectAsStateWithLifecycle()?.value == true
     val updateVersion = model.updates?.available?.collectAsStateWithLifecycle()?.value
     LazyColumn(
         Modifier.fillMaxSize().background(Theme.colors.ground),
@@ -80,7 +86,18 @@ fun TodayScreen(model: AppModel, open: (String) -> Unit) {
             }
         }
         item { HeadlineCard(model.headline(now), Modifier.padding(top = Space.m)) }
-        if (updateVersion != null) {
+        if (shouldAskUpdates) {
+            item(key = "update-ask") {
+                UpdateAskCard(
+                    modifier = Modifier.padding(top = Space.m),
+                    onEnable = {
+                        model.updates.setOptedIn(true)
+                        scope.launch { model.updates.checkIfDue() }
+                    },
+                    onDecline = { model.updates.setOptedIn(false) },
+                )
+            }
+        } else if (updateVersion != null) {
             item(key = "update-banner") {
                 UpdateBanner(
                     version = updateVersion,
@@ -102,6 +119,21 @@ fun TodayScreen(model: AppModel, open: (String) -> Unit) {
             PracticeCard(p, snapshot, model.streak(p.id, now), model.practisedToday(p.id, now),
                 Modifier.padding(bottom = Space.m - Space.xxs)) { open(p.id) }
         }
+    }
+}
+
+@Composable
+private fun UpdateAskCard(modifier: Modifier = Modifier, onEnable: () -> Unit, onDecline: () -> Unit) {
+    val shape = RoundedCornerShape(Radius.card)
+    Column(
+        modifier.fillMaxWidth().clip(shape).background(Theme.colors.card, shape)
+            .padding(horizontal = Space.l, vertical = Space.m),
+        verticalArrangement = Arrangement.spacedBy(Space.s),
+    ) {
+        Text(stringResource(R.string.update_ask_title), style = Theme.type.body.copy(fontWeight = FontWeight.SemiBold), color = Theme.colors.ink)
+        Text(stringResource(R.string.update_ask_detail), style = Theme.type.footnote, color = Theme.colors.muted)
+        FilledAction(stringResource(R.string.update_ask_yes), onClick = onEnable)
+        TextAction(stringResource(R.string.not_now), onClick = onDecline)
     }
 }
 

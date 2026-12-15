@@ -17,9 +17,10 @@ import java.time.Duration
 import java.time.Instant
 
 /**
- * Quiet, once-a-day update check for sideloaded Android APK builds (design#39).
- * Checks the latest GitHub Release tag and compares it against [BuildConfig.VERSION_NAME].
- * Disabled completely when [BuildConfig.SIDELOAD_APK] is false (Play Store builds).
+ * Opt-in, once-a-day update check for sideloaded Android APK builds (design#39).
+ * Off by default so the app makes no network request until the user explicitly opts in
+ * on first launch or in Settings. Completely disabled when [BuildConfig.SIDELOAD_APK]
+ * is false (Google Play builds).
  */
 class UpdateChecker(
     context: Context,
@@ -29,18 +30,40 @@ class UpdateChecker(
     private val fetchLatestTag: () -> String? = ::fetchGitHubLatestTag,
 ) {
     private val prefs: SharedPreferences = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+
+    private val _optedIn = MutableStateFlow(false)
+    /** Whether the user enabled automatic update checks in Settings or on first launch. */
+    val optedIn: StateFlow<Boolean> = _optedIn.asStateFlow()
+
+    private val _shouldAsk = MutableStateFlow(false)
+    /** True on sideloaded APK builds until the user answers the first-open privacy prompt. */
+    val shouldAsk: StateFlow<Boolean> = _shouldAsk.asStateFlow()
+
     private val _available = MutableStateFlow<String?>(null)
     /** Newer version name to show in the Today banner (e.g. "0.7"), or null. */
     val available: StateFlow<String?> = _available.asStateFlow()
 
     init {
-        refreshVisible()
+        refreshState()
     }
 
-    /** Checks for a newer release at most once every 24 hours; never throws. */
-    suspend fun checkIfDue() {
+    /** Records the user's privacy choice (from the first-open prompt or Settings toggle). */
+    fun setOptedIn(on: Boolean) {
         if (!enabled) return
-        refreshVisible()
+        prefs.edit {
+            putBoolean(KEY_OPTED_IN, on)
+            putBoolean(KEY_ASKED, true)
+        }
+        refreshState()
+    }
+
+    /** Checks for a newer release at most once every 24 hours when opted in; never throws. */
+    suspend fun checkIfDue() {
+        if (!enabled || !prefs.getBoolean(KEY_OPTED_IN, false)) {
+            refreshState()
+            return
+        }
+        refreshState()
         val now = clock()
         val lastChecked = prefs.getLong(KEY_LAST_CHECKED, 0L)
         if (lastChecked > 0L && Duration.between(Instant.ofEpochMilli(lastChecked), now) < CHECK_INTERVAL) {
@@ -52,17 +75,27 @@ class UpdateChecker(
             putLong(KEY_LAST_CHECKED, now.toEpochMilli())
             putString(KEY_LATEST_VERSION, version)
         }
-        refreshVisible()
+        refreshState()
     }
 
     /** Remembers that the user dismissed the banner for [version], until a newer release ships. */
     fun dismiss(version: String) {
         prefs.edit { putString(KEY_DISMISSED_VERSION, version) }
-        refreshVisible()
+        refreshState()
     }
 
-    private fun refreshVisible() {
+    private fun refreshState() {
         if (!enabled) {
+            _optedIn.value = false
+            _shouldAsk.value = false
+            _available.value = null
+            return
+        }
+        val opted = prefs.getBoolean(KEY_OPTED_IN, false)
+        val asked = prefs.getBoolean(KEY_ASKED, false)
+        _optedIn.value = opted
+        _shouldAsk.value = !asked
+        if (!opted) {
             _available.value = null
             return
         }
@@ -78,6 +111,8 @@ class UpdateChecker(
         const val DOWNLOAD_URL = "https://duongondro.app/download/android"
         private const val LATEST_RELEASE_API = "https://api.github.com/repos/Duongondro/duongondro-android/releases/latest"
         private const val PREFS_NAME = "update_check"
+        private const val KEY_OPTED_IN = "opted_in"
+        private const val KEY_ASKED = "asked"
         private const val KEY_LAST_CHECKED = "last_checked_at"
         private const val KEY_LATEST_VERSION = "latest_version"
         private const val KEY_DISMISSED_VERSION = "dismissed_version"
